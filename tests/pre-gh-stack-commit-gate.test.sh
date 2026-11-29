@@ -89,6 +89,11 @@ quiet "quoted subject mentioning -m" 'gh stack view --json "notes about -m usage
 
 # --- blocks: still reached when it is not the first command --------------------
 blocks "after a && separator" 'cd /repo && gh stack add -A -m "feat(api): add endpoint"'
+blocks "after a spaced shift in arithmetic" 'echo $(( 1 << n ))
+gh stack add -A -m "feat(api): add endpoint"'
+blocks "inside a heredoc fed to bash" 'bash << EOF
+gh stack add -A -m "feat(api): add endpoint"
+EOF'
 blocks "after a semicolon" 'set -e; gh stack add -m "feat(api): add endpoint"'
 blocks "behind an env prefix" 'GIT_AUTHOR_NAME=x gh stack add -m "feat(api): add endpoint"'
 
