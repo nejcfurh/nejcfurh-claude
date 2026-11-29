@@ -2,7 +2,7 @@
 
 This configuration includes material from the following MIT-licensed projects:
 
-- **[emilkowalski/skills](https://github.com/emilkowalski/skills)** — Copyright (c) 2026 Emil Kowalski. Vendored: `skills/emil-design-eng`, `skills/apple-design`, `skills/animation-vocabulary`, `skills/find-animation-opportunities`, `skills/improve-animations`, `skills/review-animations`.
+- **[emilkowalski/skills](https://github.com/emilkowalski/skills)** — Copyright (c) 2026 Emil Kowalski. Vendored: `skills/emil-design-eng`, `skills/apple-design`, `skills/animation-vocabulary`, `skills/find-animation-opportunities`, `skills/improve-animations`, `skills/review-animations`, `skills/animate`, `skills/animate-expo`, `skills/animation-performance`, `skills/ask-emil`, `skills/ask-sonner`, `skills/break-ui`, `skills/choreograph`, `skills/gestures`, `skills/learn-taste`, `skills/mobile-native`, `skills/pick-ui-library`, `skills/prototype`, `skills/remove-animations`, `skills/write-swift`.
 - **[mattpocock/skills](https://github.com/mattpocock/skills)** — Copyright (c) 2026 Matt Pocock. Adapted: `skills/grill` (from grill-with-docs), `skills/handoff`.
 - **[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)** — Copyright (c) 2026 DietrichGebert. Adapted: `skills/prune`.
 
