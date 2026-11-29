@@ -1,0 +1,41 @@
+---
+name: log-papercut
+description: Record friction you hit in a tool, hook, skill or rule so it gets fixed — a flag the help lists that the tool rejects, a command that exits 0 on an error, an empty result that should match, a gate that blocks a harmless command, a skill step that is wrong. Use it yourself, without being asked, then carry on with the task.
+---
+
+File one papercut per distinct problem, as soon as you have worked around it (or given up). Do not file the user's own mistakes, a task that is merely hard, or a failure you caused and fixed in the same step.
+
+## 1. Check it is a papercut
+
+It qualifies when the tooling, not the task, cost you turns:
+
+- A tool's documented flag or argument is rejected, or behaves differently from its help.
+- A command reports success (exit 0, "done") when it failed, or returns nothing where a match was certain.
+- A hook or gate blocks a command that was harmless — a false positive. Name the gate.
+- A skill or rule tells you to do something that is wrong, impossible, or out of date here.
+- You needed more than about three attempts to get past the same error.
+
+## 2. Log it
+
+Run the logger with exactly five arguments, each one plain sentence:
+
+```bash
+bash "$HOME/.claude/scripts/log-papercut.sh" \
+  "<component: tool, hook, skill or rule name>" \
+  "<what you tried, the exact command shape>" \
+  "<what you expected>" \
+  "<what happened, the key error text>" \
+  "<what would fix it, or 'unknown'>"
+```
+
+Never put secrets, tokens, file contents, client or company names, or ticket identifiers in a field. Use the generic shape of a command, not its private arguments.
+
+## 3. Confirm and continue
+
+The script prints the line it wrote. Check it shows your five fields, mention the papercut to the user in one line, and continue the task.
+
+| Failure | Fix |
+| --- | --- |
+| `usage:` error | You passed a number of arguments other than five. Quote each field. |
+| `every field needs text` | A field was empty. Write `unknown` instead. |
+| `No such file` for the script | The config is not installed in `~/.claude`. Tell the user and skip logging. |
