@@ -43,7 +43,7 @@ The Workflow tool description defines opt-in. Once opted in, declare max agents 
 - **Progress**: one line per session, its link and state.
 - **To do**: one short imperative line per item, the user's actions first. Nothing else.
 
-**A brief whose result depends on something slow outside the child (CI, a preview build, a deploy) tells it to wait in the same turn** and finish the check: Monitor with an until-loop, or an unsandboxed background Bash until-loop when the wait calls a CLI whose login the sandboxed Monitor cannot read. A child that ends its turn to wait reports "waiting" and must be prompted again. Exception: when the child turns on the app's PR monitor (Auto-fix), the monitor's event is the wait and polling CI on top of it is forbidden; the brief says so instead of asking for a loop.
+**A brief whose result depends on something slow outside the child (CI, a preview build, a deploy) tells it to wait in the same turn** and finish the check: Monitor with an until-loop, or an unsandboxed background Bash until-loop when the wait calls a CLI whose login the sandboxed Monitor cannot read. A child that ends its turn to wait reports "waiting" as its result, and the orchestrator has to prompt it again. Exception: when the child turns on the app's PR monitor (Auto-fix), the monitor's event is the wait and polling CI on top of it is forbidden; the brief says so instead of asking for a loop.
 
 **A brief marks the source of every scope item**: the ticket, the user's own words, or the orchestrator's recommendation. An unlabelled recommendation reads to the child as a decision, and outlives the decision that later overrides it. The child builds only the first two, and asks before building an unlabelled item that contradicts the ticket.
 
