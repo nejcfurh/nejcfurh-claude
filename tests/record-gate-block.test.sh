@@ -44,7 +44,7 @@ check "records the gate name" "pre-commit-branch-gate" "$(cat "$dir/sess-1")"
 
 # Repeated blocks accumulate — retro-nudge counts lines to find friction.
 for _ in 1 2 3; do
-  GATE_BLOCK_STATE_DIR="$dir" bash "$SUT" pre-push-gate "$(payload sess-1)"
+  GATE_BLOCK_STATE_DIR="$dir" bash "$SUT" pre-push-verify-gate "$(payload sess-1)"
 done
 check "repeated blocks append" "4" "$(wc -l < "$dir/sess-1" | tr -d ' ')"
 
@@ -54,7 +54,7 @@ check "a second session gets its own file" "1" "$(wc -l < "$dir/sess-2" | tr -d 
 
 # The state dir is created on demand: a first-ever block must still record.
 missing="$dir/nested/deeper"
-GATE_BLOCK_STATE_DIR="$missing" bash "$SUT" pre-push-gate "$(payload sess-3)"
+GATE_BLOCK_STATE_DIR="$missing" bash "$SUT" pre-push-verify-gate "$(payload sess-3)"
 check "missing state dir is created" "1" "$(wc -l < "$missing/sess-3" | tr -d ' ')"
 
 # --- refusals, all silent and non-fatal ---------------------------------------
@@ -104,10 +104,10 @@ h="$hdir/history.tsv"
 record_h() { # record_h <gate> <payload>
   GATE_BLOCK_HISTORY_FILE="$h" GATE_BLOCK_STATE_DIR="$hdir/state" bash "$SUT" "$1" "$2" >/dev/null 2>&1
 }
-record_h pre-push-gate "$(payload sess-h)"
+record_h pre-push-verify-gate "$(payload sess-h)"
 record_h pre-merge-gate "$(payload sess-h)"
 check "history gets one line per block" "2" "$(wc -l < "$h" | tr -d ' ')"
-check "history line is date, tab, gate" "$(date +%Y-%m-%d)	pre-push-gate" "$(head -1 "$h")"
+check "history line is date, tab, gate" "$(date +%Y-%m-%d)	pre-push-verify-gate" "$(head -1 "$h")"
 
 record_h some-gate '{"tool_input":{"command":"git commit"}}'
 record_h some-gate "$(payload '../escape')"
@@ -118,7 +118,7 @@ check "a block without a usable session adds no history" "2" "$(wc -l < "$h" | t
 fake_home="$hdir/home"
 record_default() { # record_default <session>
   env -u GATE_BLOCK_HISTORY_FILE -u GATE_BLOCK_STATE_DIR HOME="$fake_home" \
-    bash "$SUT" pre-push-gate "$(payload "$1")" >/dev/null 2>&1
+    bash "$SUT" pre-push-verify-gate "$(payload "$1")" >/dev/null 2>&1
 }
 record_default sess-d1
 default_h="$fake_home/.claude/state/gate-block-history.tsv"
@@ -131,7 +131,7 @@ check "week-old history survives the cleanup" "2" "$(wc -l < "$default_h" | tr -
 
 nested="$hdir/new/deeper/history.tsv"
 GATE_BLOCK_HISTORY_FILE="$nested" GATE_BLOCK_STATE_DIR="$hdir/state" \
-  bash "$SUT" pre-push-gate "$(payload sess-h3)"
+  bash "$SUT" pre-push-verify-gate "$(payload sess-h3)"
 check "missing history dir is created" "1" "$(wc -l < "$nested" | tr -d ' ')"
 
 rm -rf "$dir" "$dir2" "$dir3" "$dir4" "$dir5" "$hdir" "$hist_default"

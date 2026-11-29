@@ -21,6 +21,16 @@ export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@test
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@test
 unset CLAUDE_PROJECT_DIR
 
+# An allowed push or commit runs the state refresh, which calls `gh pr view` and
+# writes a cache. A gh that always fails keeps it on its no-open-pr path, and the
+# cache goes to a throwaway dir, so no case reaches GitHub or the real cache.
+stub=$(mktemp -d "${TMPDIR:-/tmp}/ghstub.XXXXXX")
+printf '#!/bin/sh\nexit 1\n' > "$stub/gh"
+chmod +x "$stub/gh"
+export PATH="$stub:$PATH"
+PR_STATE_CACHE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/hooktest-prstate.XXXXXX")
+export PR_STATE_CACHE_DIR
+
 make_repo() { # make_repo <branch> -> prints repo path
   local r
   r=$(mktemp -d "${TMPDIR:-/tmp}/hooktest.XXXXXX")
@@ -37,7 +47,7 @@ make_nojq_bin() {
   local d b name
   d=$(mktemp -d "${TMPDIR:-/tmp}/nojqbin.XXXXXX")
   for b in /bin/* /usr/bin/*; do
-    name=$(basename "$b")
+    name=${b##*/}
     [ "$name" = jq ] && continue
     [ -e "$d/$name" ] || ln -s "$b" "$d/$name"
   done
@@ -220,15 +230,7 @@ fi
 rm -f "$feature/.git/verify-done-ok"
 rm -rf "$spydir"
 
-# pre-push-gate.sh used to run the project's scripts on a push without a
-# verify-done marker. The verify gate blocks every such push first, so the
-# invariant holds without it: no marker, failing tests, push blocked.
-printf '{"name":"x","scripts":{"test":"exit 1"}}' > "$feature/package.json"
-run_case "unverified push with failing tests blocked (verify gate)" 2 "$feature" \
-  'git push origin feat/topic'
-rm -f "$feature/package.json"
-
-rm -rf "$feature" "$main"
+rm -rf "$feature" "$main" "$stub" "$PR_STATE_CACHE_DIR"
 
 echo ""
 echo "$pass passed, $fail failed"

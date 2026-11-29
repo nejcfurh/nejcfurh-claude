@@ -60,7 +60,7 @@ make_nojq_bin() {
   local d b name
   d=$(mktemp -d "${TMPDIR:-/tmp}/nojqbin.XXXXXX")
   for b in /bin/* /usr/bin/*; do
-    name=$(basename "$b")
+    name=${b##*/}
     [ "$name" = jq ] && continue
     [ -e "$d/$name" ] || ln -s "$b" "$d/$name"
   done

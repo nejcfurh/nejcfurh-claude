@@ -6,18 +6,16 @@
 # logs read identically to a serial runner.
 set -u
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # A gate bypass exported in the developer's shell silently inverts every
 # assertion that a gate blocks: the hook exits 0 on its first line and the
 # suite reports the gate as broken. Clear all of them so the suites test the
 # hooks rather than the ambient environment — the cases that exercise a bypass
-# set it themselves, per invocation, and are unaffected.
-unset SKIP_CHECK_CHAIN_GATE SKIP_COAUTHOR_GATE SKIP_COMMIT_BRANCH_GATE SKIP_CONVENTIONAL_GATE \
-  SKIP_GITLEAKS SKIP_GIT_GATE_NO_JQ SKIP_GIT_META_GATE \
-  SKIP_GIT_SANDBOX_CONFIG_GATE SKIP_LEAK_GATE SKIP_MERGE_GATE \
-  SKIP_PR_TEST_GATE SKIP_PUSH_AUTHOR_GATE SKIP_PUSH_BRANCH_GATE \
-  SKIP_SECRET_GATE SKIP_TERMINAL_CWD_GATE SKIP_VERIFY_GATE
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# set it themselves, per invocation, and are unaffected. The list is read from
+# the hooks and scripts, so a new gate's bypass is cleared without an edit here.
+# shellcheck disable=SC2046 # one variable name per word is the intent
+unset $(grep -ohE 'SKIP_[A-Z0-9_]+' "$SCRIPT_DIR"/../hooks/*.sh "$SCRIPT_DIR"/../scripts/*.sh | sort -u)
 
 # Run suites from a throwaway cwd, never from inside the real repo: if a
 # suite's mktemp fails and leaves a path variable empty, its `git -C ""` /
@@ -59,7 +57,7 @@ for suite in "${suites[@]}"; do
   names+=("$(basename "$suite")")
 done
 
-# At most $RUN_ALL_JOBS suites at once (default 8; 0 = all at once). All 54
+# At most $RUN_ALL_JOBS suites at once (default 8; 0 = all at once). All suites
 # started together cost ~60% more CPU than run one by one, almost all of it
 # kernel time from process-spawn contention, and finish no sooner.
 jobs="${RUN_ALL_JOBS:-8}"

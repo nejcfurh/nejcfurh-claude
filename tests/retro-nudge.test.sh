@@ -39,15 +39,6 @@ bash "$RECORD" "gate-b" "$payload"
 lines=$(wc -l < "$state/sess-abc123" | tr -d '[:space:]')
 check "three blocks recorded" [ "$lines" = "3" ]
 
-# No session id -> nothing recorded (test payloads, headless edge cases).
-bash "$RECORD" "gate-a" '{"tool_input":{"command":"git push"}}'
-count=$(find "$state" -type f | wc -l | tr -d '[:space:]')
-check "payload without session id records nothing" [ "$count" = "1" ]
-
-# A session id that could escape the state dir records nothing.
-bash "$RECORD" "gate-a" '{"session_id":"../evil","tool_input":{"command":"x"}}'
-check "path-traversal session id rejected" [ ! -f "$state/../evil" ]
-
 # Below threshold -> silent.
 printf 'gate-a\n' > "$state/sess-quiet"
 out=$(printf '%s' '{"session_id":"sess-quiet"}' | bash "$NUDGE")
