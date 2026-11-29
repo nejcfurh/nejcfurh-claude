@@ -114,12 +114,25 @@ done
 # Bound the suite inside the hook, below the harness timeout wired in
 # settings.json. Being killed by the harness discards this gate's exit code, so a
 # slow suite could let the PR open unchecked; timing out HERE means the gate still
-# gets to decide, and it decides to block. Same alarm idiom as
-# pre-git-state-refresh.sh.
+# gets to decide, and it decides to block. The suite runs in its own process
+# group, killed whole on timeout, and writes to a file rather than a pipe: a
+# test worker left behind would otherwise hold a captured pipe open and keep
+# this hook waiting long after the alarm fired.
 test_timeout="${PR_TEST_GATE_TIMEOUT:-420}"
-out=$(cd "$pkg_dir" && CI=true perl -e 'alarm shift @ARGV; exec @ARGV' \
-  "$test_timeout" "$pm" run test 2>&1)
+log=$(mktemp "${TMPDIR:-/tmp}/pr-test-gate.XXXXXX") || log=/dev/null
+# shellcheck disable=SC2016
+(cd "$pkg_dir" && CI=true perl -e '
+  my $t = shift @ARGV;
+  my $pid = fork() // exit 1;
+  if ($pid == 0) { setpgrp(0, 0); exec @ARGV or exit 127; }
+  $SIG{ALRM} = sub { kill "TERM", -$pid; select(undef, undef, undef, 0.5); kill "KILL", -$pid; exit 142; };
+  alarm $t;
+  waitpid($pid, 0);
+  exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
+' "$test_timeout" "$pm" run test) >"$log" 2>&1
 rc=$?
+out=$(cat "$log" 2>/dev/null)
+[ "$log" = /dev/null ] || rm -f "$log"
 if [ "$rc" -ne 0 ]; then
   "$(dirname "$0")/record-gate-block.sh" "pre-pr-test-gate" "$payload" 2>/dev/null || true
   {

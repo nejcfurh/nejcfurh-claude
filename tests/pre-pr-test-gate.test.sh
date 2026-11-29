@@ -47,17 +47,37 @@ run_case "non-PR command ignored" 0 "$failing" 'gh pr view'
 # A suite that never finishes must be decided by the gate, not by the harness
 # killing it — a discarded exit code would open the PR with tests unverified.
 slow=$(mktemp -d "${TMPDIR:-/tmp}/hooktest.XXXXXX")
-printf '{"name":"slow","scripts":{"test":"sleep 30"}}' > "$slow/package.json"
+printf '{"name":"slow","scripts":{"test":"(sleep 6 && touch survived) & sleep 30"}}' > "$slow/package.json"
 touch "$slow/package-lock.json"
+started=$SECONDS
 jq -n --arg cmd 'gh pr create --fill' '{tool_input:{command:$cmd}}' \
   | (cd "$slow" && PR_TEST_GATE_TIMEOUT=2 bash "$SUT" >/dev/null 2>&1)
 got=$?
+elapsed=$((SECONDS - started))
 if [ "$got" -eq 2 ]; then
   echo "PASS: a suite that outruns the bound blocks (exit 2)"
   pass=$((pass + 1))
 else
   echo "FAIL: a suite that outruns the bound blocks — expected exit 2, got $got"
   fail=$((fail + 1))
+fi
+# The bound must hold in wall time too: the test script runs as a child of the
+# package manager, and a child left alive kept the hook waiting until it ended.
+if [ "$elapsed" -lt 5 ]; then
+  echo "PASS: the bound holds in wall time (${elapsed}s for a 2s bound)"
+  pass=$((pass + 1))
+else
+  echo "FAIL: the bound holds in wall time — took ${elapsed}s for a 2s bound"
+  fail=$((fail + 1))
+fi
+# A survivor would touch the file at 6s; wait past that and look for it.
+while [ $((SECONDS - started)) -lt 8 ]; do sleep 1; done
+if [ -e "$slow/survived" ]; then
+  echo "FAIL: the timed-out suite's processes are killed — the test script ran on"
+  fail=$((fail + 1))
+else
+  echo "PASS: the timed-out suite's processes are killed"
+  pass=$((pass + 1))
 fi
 rm -rf "$slow"
 
