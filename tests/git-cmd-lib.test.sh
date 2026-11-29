@@ -53,7 +53,7 @@ count "separator inside quotes not split"  push   0 'git commit -m "a; git push 
 count "unrelated subcommand"               commit 0 'git status --short'
 count "push is not commit"                 commit 0 'git push origin main'
 count "commit is not push"                 push   0 'git commit -m "feat: x"'
-count "filename containing push"           push   0 'cat hooks/pre-push-gate.sh'
+count "filename containing push"           push   0 'cat hooks/pre-push-verify-gate.sh'
 
 # --- every invocation, not just the first ------------------------------------
 count "two pushes joined by &&"            push   2 'git push -u origin main && git push origin feature-a'
@@ -209,6 +209,21 @@ publishes "--delete is exempt"                 no  '--delete origin dead'
 publishes "-d is exempt"                       no  '-d origin dead'
 publishes "colon delete refspec is exempt"     no  'origin :dead'
 publishes "push-option value not a refspec"    no  '--push-option=ci.skip origin --tags'
+publishes "-o value is not taken for a refspec" no  '-o ci.skip origin --tags'
+
+# --- the words of one push ------------------------------------------------------
+words() { # words <name> <expected, space-joined> <args>
+  check "$1" "$2" "$(git_push_words "$3" | tr '\n' ' ' | sed 's/ $//')"
+}
+
+words "remote and refspec pass through"        'origin main'            'origin main'
+words "-o loses its value"                     'origin main'            '-o ci.skip origin main'
+words "--push-option loses its value"          'origin main'            '--push-option ci.skip origin main'
+words "--repo, --receive-pack, --exec too"     'main'                   '--repo origin --receive-pack x --exec y main'
+words "a flag without a value stays"           '--force origin main'    '--force origin main'
+words "an option=value word stays whole"       '--push-option=x origin' '--push-option=x origin'
+words "a glob refspec is not expanded"         'origin +refs/*'         'origin +refs/*'
+words "no arguments give no words"             ''                       ''
 
 echo ""
 echo "$pass passed, $fail failed"

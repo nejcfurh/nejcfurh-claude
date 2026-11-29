@@ -33,7 +33,14 @@ payload=$(cat 2>/dev/null) || exit 0
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 [ -n "$cmd" ] || exit 0
 
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "$0")/gh-cmd-lib.sh"
+
 # Only outbound writes carry a body to a shared surface. A read never does.
+# A substring match on the whole command, quoted spans included, on purpose: a
+# quoted string may be searched (`grep 'gh pr comment' notes.md`) or executed
+# (`bash -c 'gh pr comment …'`), and this gate cannot tell which. A false block
+# costs a retry; a missed publish cannot be recalled.
 case "$cmd" in
   *"gh pr create"* | *"gh pr edit"* | *"gh pr comment"* | *"gh issue create"* | *"gh issue edit"* | \
     *"gh issue comment"* | *"gh release create"* | *"gh api"*) ;;
@@ -45,23 +52,7 @@ esac
 # wrong repo and goes inert exactly when the command is reaching into the guarded
 # one — a false ALLOW, and the failure mode that made the first live test pass
 # a body it should have blocked.
-# Parameter expansion rather than sed: BSD sed has no \| alternation in a basic
-# regex, so the portable-looking version silently matched nothing here.
-cd_target=""
-case "$cmd" in
-  "cd "*)
-    cd_target=${cmd#cd }
-    cd_target=${cd_target%%&&*}
-    cd_target=${cd_target%%;*}
-    cd_target=${cd_target% }
-    cd_target=${cd_target#\"}
-    cd_target=${cd_target%\"}
-    cd_target=${cd_target#\'}
-    cd_target=${cd_target%\'}
-    ;;
-esac
-# An unexpanded variable in the path cannot be resolved here.
-case "$cd_target" in *'$'*) cd_target="" ;; esac
+cd_target=$(gh_cmd_cd_target "$cmd")
 
 repo_root=""
 for candidate in "$cd_target" "$PWD"; do
@@ -79,39 +70,23 @@ done
 
 leak_guard_repo "$repo_root" || exit 0
 
-# Body files: `--body-file X`, `-F body=@X`, `--field body=@X`. Read them too, since
-# the identifying text usually lives there rather than on the command line.
-targets=""
-prev=""
-for word in $cmd; do
-  case "$word" in
-    --body-file=*) targets="$targets ${word#--body-file=}" ;;
-    body=@*) targets="$targets ${word#body=@}" ;;
-  esac
-  case "$prev" in
-    --body-file | -F | --field)
-      case "$word" in
-        body=@*) : ;;
-        -*) : ;;
-        *) targets="$targets $word" ;;
-      esac
-      ;;
-  esac
-  prev="$word"
-done
-
 # Paths in the command are not prose. A body file living under a project directory,
 # or a command run inside one, names that project in an argument — scanning those
 # verbatim blocks every publish from the guarded repo. Tokens with a slash are paths.
 scan_text=$(printf '%s' "$cmd" | tr ' ' '\n' | grep -v '/' | tr '\n' ' ')
-for target in $targets; do
+
+# Body files: `--body-file X`, `-F body=@X`, `--field body=@X`. Read them too, since
+# the identifying text usually lives there rather than on the command line.
+while IFS= read -r target; do
   [ -n "$target" ] || continue
   candidate="$target"
   [ -f "$candidate" ] || candidate="$repo_root/$target"
   [ -f "$candidate" ] || continue
   scan_text="$scan_text
 $(cat "$candidate" 2>/dev/null)"
-done
+done <<EOF
+$(gh_cmd_body_files "$cmd")
+EOF
 
 hits=$(leak_scan --repo "$repo_root" "$scan_text")
 [ -n "$hits" ] || exit 0

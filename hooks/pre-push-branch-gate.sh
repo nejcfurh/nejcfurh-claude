@@ -65,16 +65,12 @@ while [ "$i" -lt "$GIT_CMD_N" ]; do
   refspecs=""
   push_everything=0
   tags_only_hint=0
-  skip_next=0
-  for tok in $args; do
-    if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
+  for tok in $(git_push_words "$args"); do
     case "$tok" in
       --all|--mirror|--branches) push_everything=1 ;;
       # --follow-tags pushes the CURRENT BRANCH plus its annotated tags, so it is
       # not a tag-only push. Exempting it let a default-branch push through.
       --tags) tags_only_hint=1 ;;
-      -o|--push-option|--repo|--receive-pack|--exec) skip_next=1 ;;
-      --*=*) : ;;
       -*) : ;;
       *)
         if [ -z "$remote" ]; then remote="$tok"; else refspecs="$refspecs $tok"; fi

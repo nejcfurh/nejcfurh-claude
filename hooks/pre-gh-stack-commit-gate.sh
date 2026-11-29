@@ -33,20 +33,9 @@ esac
 
 # A here-document body is data, not commands. Without this a commit message that
 # merely describes this gate trips it — which is how the gate first fired.
-scrubbed=$(printf '%s\n' "$cmd" | awk '
-  BEGIN { inhd = 0; term = "" }
-  {
-    if (inhd) { if ($0 == term) inhd = 0; next }
-    if (match($0, /<<-?[\047"]?[A-Za-z_][A-Za-z0-9_]*[\047"]?/)) {
-      m = substr($0, RSTART, RLENGTH)
-      sub(/^<<-?/, "", m)
-      gsub(/[\047"]/, "", m)
-      term = m
-      inhd = 1
-    }
-    print
-  }
-')
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "$0")/gh-cmd-lib.sh"
+scrubbed=$(gh_cmd_scrub_heredocs "$cmd")
 
 # Then blank quoted spans: a subject is free text and may contain anything,
 # including something flag-shaped or the name of this very command.
@@ -69,7 +58,7 @@ target=$(printf '%s' "$scrubbed" \
 printf '%s\n' "$target" | grep -Eq -- '(^|[[:space:]])(-[a-zA-Z]*m[a-zA-Z]*|--message)([[:space:]]|=|$)' || exit 0
 
 HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/record-gate-block.sh"
-[ -x "$HELPER" ] && "$HELPER" gh-stack-commit "$payload" >/dev/null 2>&1
+[ -x "$HELPER" ] && "$HELPER" pre-gh-stack-commit-gate "$payload" >/dev/null 2>&1
 
 cat >&2 <<'MSG'
 BLOCKED: `gh stack` must not create the commit.

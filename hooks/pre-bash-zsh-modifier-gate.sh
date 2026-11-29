@@ -171,7 +171,7 @@ if [ -z "${SKIP_BASH_ZSH_GLOB_GATE:-}" ]; then
         kind=${hit%%	*}
         word=${hit#*	}
         HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/record-gate-block.sh"
-        [ -x "$HELPER" ] && "$HELPER" zsh-glob "$payload" >/dev/null 2>&1
+        [ -x "$HELPER" ] && "$HELPER" pre-bash-zsh-modifier-gate "$payload" >/dev/null 2>&1
         if [ "$kind" = "glob" ]; then
           printf '%s\n' \
             "BLOCKED: zsh will abort this command at the unquoted word  ${word}" \

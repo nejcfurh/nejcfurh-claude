@@ -323,6 +323,23 @@ EOF
   return 1
 }
 
+# The words of one `git push` invocation, one per line, without the value of any
+# option that takes one. Options keep their dash; the first word without one is
+# the remote and the rest are refspecs. Every reader of push arguments goes
+# through this, so `-o ci.skip` is never taken for a remote in one gate and
+# skipped in another. Subshell body so `set -f` cannot leak.
+git_push_words() ( # git_push_words <args-of-one-push>
+  set -f
+  skip_next=0
+  for tok in $1; do
+    if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
+    case "$tok" in
+      -o|--push-option|--repo|--receive-pack|--exec) skip_next=1 ;;
+      *) printf '%s\n' "$tok" ;;
+    esac
+  done
+)
+
 # The commits one `git push` invocation would publish, one SHA per line.
 #
 # The gates used to compare the verify marker against `git rev-parse HEAD` and
@@ -340,13 +357,9 @@ git_push_source_shas() ( # git_push_source_shas <args-of-one-push> <repo>
   seen_remote=0
   refspecs=""
   push_all=0
-  skip_next=0
-  for tok in $args; do
-    if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
+  for tok in $(git_push_words "$args"); do
     case "$tok" in
       --all|--mirror|--branches) push_all=1 ;;
-      -o|--push-option|--repo|--receive-pack|--exec) skip_next=1 ;;
-      --*=*) : ;;
       -*) : ;;
       *) if [ "$seen_remote" -eq 0 ]; then seen_remote=1; else refspecs="$refspecs $tok"; fi ;;
     esac
@@ -389,14 +402,10 @@ git_push_publishes_code() ( # git_push_publishes_code <args-of-one-push>
   other_refspecs=0
   tags_only=0
   explicit_delete=0
-  skip_next=0
-  for tok in $1; do
-    if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
+  for tok in $(git_push_words "$1"); do
     case "$tok" in
       --delete|-d) explicit_delete=1 ;;
       --tags) tags_only=1 ;;
-      -o|--push-option|--repo|--receive-pack|--exec) skip_next=1 ;;
-      --*=*) : ;;
       -*) : ;;
       :*) colon_deletes=1 ;;
       *) if [ "$seen_remote" -eq 0 ]; then seen_remote=1; else other_refspecs=1; fi ;;

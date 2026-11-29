@@ -82,6 +82,13 @@ quiet "gh inside a path" 'ls ~/.config/gh/ -la' false
 quiet "gh inside a word" 'echo "high ground"' false
 quiet "gh as an argument, not a command" 'git log --grep "gh stack"' false
 quiet "plain git" 'git status -sb' false
+quiet "gh after | inside a single-quoted pattern" "grep -nE 'foo|gh pr' README.md" false
+quiet "gh after | inside a double-quoted pattern" 'grep -nE "foo|gh pr" README.md' false
+quiet "gh at a line start inside a quoted message" 'git commit -m "docs: note
+gh pr create is gated"' false
+fires "gh in a substitution inside double quotes" 'echo "open: $(gh pr list --json number --jq length)"' false
+fires "gh on its own line after a quoted argument" 'echo "x"
+gh pr list' false
 
 # --- bypass ---------------------------------------------------------------------
 SKIP_BASH_GH_SANDBOX_GATE=1 quiet "SKIP env silences the gate" 'gh pr list' false

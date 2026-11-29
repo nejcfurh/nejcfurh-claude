@@ -43,16 +43,14 @@ if [ "$tool" = "Bash" ]; then
     cd "$payload_cwd" 2>/dev/null || true
   fi
 
+  # shellcheck source=hooks/gh-cmd-lib.sh
+  . "$(dirname "$0")/gh-cmd-lib.sh"
   text=$cmd
-  files=$(printf '%s' "$cmd" | perl -ne '
-    while (/--body-file(?:=|\s+)(["\x27]?)(\S+?)\1(?=\s|$)/g) { print "$2\n" }
-    while (/(?:-F|--field|-f|--raw-field)\s+(["\x27]?)body=@(\S+?)\1(?=\s|$)/g) { print "$2\n" }
-  ' 2>/dev/null)
   while IFS= read -r f; do
     [ -n "$f" ] && [ -f "$f" ] && text="$text
 $(cat "$f" 2>/dev/null)"
   done <<EOF
-$files
+$(gh_cmd_body_files "$cmd")
 EOF
 else
   text=$(printf '%s' "$payload" | jq -r '[.tool_input | .. | strings] | join("\n")' 2>/dev/null) || exit 0

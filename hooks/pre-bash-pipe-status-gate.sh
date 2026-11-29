@@ -47,9 +47,10 @@ esac
 # Must contain a pipe into a truncating/filtering consumer.
 printf '%s' "$cmd" | grep -Eq '\|[[:space:]]*(tail|head|grep|wc|sed -n|awk)' || exit 0
 
-# Left side must be a command whose exit status is the point of running it.
+# Left side must be a command whose exit status is the point of running it. The
+# name has to be a whole word: `make_fixture | sed` and `remake | head` are not make.
 printf '%s' "$cmd" | grep -Eq \
-  '(npm (run|ci|install|test)|npx (tsc|vitest|playwright|dbmate)|yarn (run|test)|pnpm (run|test)|vitest|jest|tsc|eslint|oxlint|oxfmt|playwright test|pytest|cargo (build|test)|go (build|test)|make|psql|pg_dump|pg_restore|dbmate|alembic|prisma migrate)' \
+  '(^|[^A-Za-z0-9_-])(npm (run|ci|install|test)|npx (tsc|vitest|playwright|dbmate)|yarn (run|test)|pnpm (run|test)|vitest|jest|tsc|eslint|oxlint|oxfmt|playwright test|pytest|cargo (build|test)|go (build|test)|make|psql|pg_dump|pg_restore|dbmate|alembic|prisma migrate)([^A-Za-z0-9_-]|$)' \
   || exit 0
 
 # shellcheck source=hooks/hook-output-lib.sh

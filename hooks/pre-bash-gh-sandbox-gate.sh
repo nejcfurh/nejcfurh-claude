@@ -39,8 +39,11 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 . "$(dirname "$0")/hook-output-lib.sh"
 
 # gh as a command word: at the start, or after ; & | ( or $( — not inside a
-# path or another word ("high", "~/.config/gh/", "git log --grep gh").
-if printf '%s' "$cmd" | grep -Eq '(^|[;&|(]|\$\()[[:space:]]*gh[[:space:]]'; then
+# path or another word ("high", "~/.config/gh/", "git log --grep gh"), and not
+# inside a quoted span that cannot run a command (`grep -E 'foo|gh pr' file`).
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "$0")/gh-cmd-lib.sh"
+if gh_cmd_strip_literals "$cmd" | grep -Eq '(^|[;&|(]|\$\()[[:space:]]*gh[[:space:]]'; then
   hook_warn PreToolUse <<'EOF'
 [gh-sandbox] This runs `gh` inside the sandbox. gh keeps its login in a
 deny-read config file, so it fails or returns NOTHING here — and empty output
@@ -55,18 +58,15 @@ push_uses_gh_helper() { # push_uses_gh_helper <command-string>
   # shellcheck source=hooks/git-cmd-lib.sh
   . "$(dirname "$0")/git-cmd-lib.sh" 2>/dev/null || return 1
   git_cmd_scan push "$1"
-  local i=0 repo remote url helper arg skip
+  local i=0 repo remote url helper arg
   local -a g
   while [ "$i" -lt "${GIT_CMD_N:-0}" ]; do
     g=(git)
     repo=$(git_cmd_repo "${GIT_CMD_CPATH[$i]}") && g+=(-C "$repo")
-    # The remote is the first non-option argument; these options take a value.
-    remote="" skip=""
-    # shellcheck disable=SC2086  # GIT_CMD_ARGS is space-joined by contract
-    for arg in ${GIT_CMD_ARGS[$i]}; do
-      if [ -n "$skip" ]; then skip=""; continue; fi
+    # The remote is the first word that is not an option.
+    remote=""
+    for arg in $(git_push_words "${GIT_CMD_ARGS[$i]}"); do
       case "$arg" in
-        -o | --push-option | --repo | --receive-pack | --exec) skip=1 ;;
         -*) ;;
         *) remote=$arg; break ;;
       esac

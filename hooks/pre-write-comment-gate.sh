@@ -126,8 +126,8 @@ done < <(printf '%s\n' "$new_comments")
 
 [ "$count" -gt 0 ] || exit 0
 
-HELPER="$HOME/.claude/hooks/record-gate-block.sh"
-[ -x "$HELPER" ] && "$HELPER" comment-prohibition "$payload" >/dev/null 2>&1
+HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/record-gate-block.sh"
+[ -x "$HELPER" ] && "$HELPER" pre-write-comment-gate "$payload" >/dev/null 2>&1
 
 rel=${fp#"$top"/}
 plural=""
