@@ -184,7 +184,7 @@
           },
           {
             "type": "command",
-            "command": "HOOK=\"$HOME/.claude/hooks/pre-message-pronoun-gate.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
+            "command": "HOOK=\"$HOME/.claude/hooks/pre-message-pronoun-gate.sh\"; [ -x \"$HOOK\" ] && exec \"$HOOK\"",
             "if": "Bash(gh *)",
             "timeout": 15
           },
@@ -206,6 +206,11 @@
           {
             "type": "command",
             "command": "HOOK=\"$HOME/.claude/hooks/pre-write-comment-gate.sh\"; [ -x \"$HOOK\" ] && exec \"$HOOK\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "HOOK=\"$HOME/.claude/hooks/pre-commit-coauthor-gate.sh\"; [ -x \"$HOOK\" ] && exec \"$HOOK\"",
             "timeout": 15
           }
         ]
@@ -245,7 +250,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "HOOK=\"$HOME/.claude/hooks/pre-message-pronoun-gate.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
+            "command": "HOOK=\"$HOME/.claude/hooks/pre-message-pronoun-gate.sh\"; [ -x \"$HOOK\" ] && exec \"$HOOK\"",
             "timeout": 15
           }
         ]
@@ -273,7 +278,18 @@
           {
             "type": "command",
             "command": "HOOK=\"$HOME/.claude/hooks/post-pr-return-to-base.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
+            "if": "Bash(gh *)",
             "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "HOOK=\"$HOME/.claude/hooks/record-skill-use.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
+            "timeout": 5
           }
         ]
       }
@@ -311,6 +327,17 @@
           {
             "type": "command",
             "command": "HOOK=\"$HOME/.claude/hooks/context-nudge.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "HOOK=\"$HOME/.claude/hooks/record-skill-use.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
             "timeout": 5
           }
         ]

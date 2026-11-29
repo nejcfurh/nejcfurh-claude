@@ -191,6 +191,43 @@ else
 fi
 rm -rf "$nojq"
 
+# The state refresh acts only on push and commit, so read commands must not
+# start it. A spy in a copy of hooks/ records each time the dispatcher runs it.
+spydir=$(mktemp -d "${TMPDIR:-/tmp}/hooktest-spy.XXXXXX")
+cp "$SCRIPT_DIR"/../hooks/*.sh "$spydir/"
+printf '#!/usr/bin/env bash\necho ran >> "%s/refresh-ran"\n' "$spydir" > "$spydir/pre-git-state-refresh.sh"
+chmod +x "$spydir/pre-git-state-refresh.sh"
+git -C "$feature" rev-parse HEAD > "$feature/.git/verify-done-ok"
+for c in 'git status' 'git log --oneline -3' 'git diff'; do
+  jq -n --arg cmd "$c" '{tool_input:{command:$cmd}}' | (cd "$feature" && bash "$spydir/git-gate-dispatch.sh") >/dev/null 2>&1
+done
+if [ ! -e "$spydir/refresh-ran" ]; then
+  echo "PASS: read commands do not run the state refresh"
+  pass=$((pass + 1))
+else
+  echo "FAIL: read commands do not run the state refresh — it ran $(wc -l < "$spydir/refresh-ran") time(s)"
+  fail=$((fail + 1))
+fi
+jq -n --arg cmd 'git push origin feat/topic' '{tool_input:{command:$cmd}}' \
+  | (cd "$feature" && bash "$spydir/git-gate-dispatch.sh") >/dev/null 2>&1
+if [ -e "$spydir/refresh-ran" ]; then
+  echo "PASS: an allowed push still runs the state refresh"
+  pass=$((pass + 1))
+else
+  echo "FAIL: an allowed push still runs the state refresh"
+  fail=$((fail + 1))
+fi
+rm -f "$feature/.git/verify-done-ok"
+rm -rf "$spydir"
+
+# pre-push-gate.sh used to run the project's scripts on a push without a
+# verify-done marker. The verify gate blocks every such push first, so the
+# invariant holds without it: no marker, failing tests, push blocked.
+printf '{"name":"x","scripts":{"test":"exit 1"}}' > "$feature/package.json"
+run_case "unverified push with failing tests blocked (verify gate)" 2 "$feature" \
+  'git push origin feat/topic'
+rm -f "$feature/package.json"
+
 rm -rf "$feature" "$main"
 
 echo ""

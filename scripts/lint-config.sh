@@ -41,6 +41,55 @@ done <<EOF
 $refs
 EOF
 
+# The reverse direction: a hook nobody wires passes its own suite and enforces
+# nothing. Each hooks/*.sh must be wired in settings.json or called or sourced
+# by another hook or script (dispatched gates, shared libraries).
+for f in "$REPO"/hooks/*.sh; do
+  name=$(basename "$f")
+  printf '%s\n' "$refs" | grep -qxF "hooks/$name" && continue
+  grep -lF "$name" "$REPO"/hooks/*.sh "$REPO"/scripts/*.sh 2>/dev/null | grep -vqxF "$f" && continue
+  err "hooks/$name is neither wired in settings.json nor called by another hook or script"
+done
+ok "every hook is reachable"
+
+# A hook that blocks with exit 2 must be wired with exec: `"$HOOK" || true`
+# turns its exit 2 into 0, so the block never happens.
+while IFS= read -r cmd; do
+  name=$(printf '%s' "$cmd" | grep -oE 'hooks/[A-Za-z0-9._-]+\.sh' | head -1)
+  [ -n "$name" ] && [ -f "$REPO/$name" ] || continue
+  grep -qE '^[[:space:]]*exit 2\b' "$REPO/$name" || continue
+  case "$cmd" in
+    *'exec "$HOOK"'*) ;;
+    *) err "$name blocks with exit 2 but settings.json does not exec it, so the block is discarded" ;;
+  esac
+done <<EOF
+$(jq -r '.. | .command? // empty' "$REPO/settings.json")
+EOF
+ok "blocking hooks are wired with exec"
+
+# A hook whose header declares a tool matcher, e.g. "# PreToolUse (Write|Edit):",
+# must be wired under that matcher, directly or through a dispatcher wired there
+# that calls it. One script can serve several matchers; each one is checked.
+while IFS='|' read -r name event matcher; do
+  [ -n "$name" ] || continue
+  cmds=$(jq -r --arg e "$event" --arg m "$matcher" \
+    '.hooks[$e][]? | select(.matcher == $m) | .hooks[].command' "$REPO/settings.json")
+  found=0
+  for wired in $(printf '%s\n' "$cmds" | grep -oE 'hooks/[A-Za-z0-9._-]+\.sh' | sort -u); do
+    if [ "$wired" = "hooks/$name" ] || grep -qF "$name" "$REPO/$wired" 2>/dev/null; then
+      found=1
+      break
+    fi
+  done
+  [ "$found" -eq 1 ] || err "hooks/$name declares $event ($matcher) but nothing under that matcher in settings.json runs it"
+done <<EOF
+$(for f in "$REPO"/hooks/*.sh; do
+  sed -nE 's/^# (PreToolUse|PostToolUse) \(([A-Za-z]+(\|[A-Za-z]+)*)[,)].*/\1|\2/p' "$f" \
+    | sed "s/^/$(basename "$f")|/"
+done)
+EOF
+ok "declared matchers are wired"
+
 echo "== shell script syntax + executable bits"
 for f in "$REPO"/hooks/*.sh "$REPO"/scripts/*.sh "$REPO"/tests/*.sh; do
   rel="${f#"$REPO"/}"
