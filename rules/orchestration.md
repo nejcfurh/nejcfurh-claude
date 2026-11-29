@@ -34,7 +34,7 @@ Do **not** reach for one when the steps are a true dependency chain, a single ag
 
 ## Opt-in is mandatory
 
-Never spin up a fleet unprompted — this is a cost gate, since one run can spawn dozens of agents. The Workflow tool description enumerates what counts as opt-in; the **Cost** rule and the **Loops** budget discipline in CLAUDE.md also apply in full: declare max agents up front, no scope expansion, escalate instead of retrying harder.
+The Workflow tool description defines opt-in. Once opted in, declare max agents up front, expand no scope, and escalate instead of retrying harder.
 
 ## Orchestrator sessions
 
