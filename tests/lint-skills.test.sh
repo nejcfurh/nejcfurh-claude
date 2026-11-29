@@ -48,6 +48,12 @@ expect "missing sibling reference fails" 1 "references ./checklist.md"
 touch skills/refs/checklist.md
 expect "existing sibling reference passes" 0 ""
 
+skill refs 'Follow `../other/SKILL.md`.'
+expect "missing parent-relative reference fails" 1 "references ../other/SKILL.md"
+
+mkdir -p skills/other && printf -- '---\nname: other\ndescription: x\n---\n' >skills/other/SKILL.md
+expect "existing parent-relative reference passes" 0 ""
+
 skill outfile 'Write the result to `CONTEXT.md`.'
 expect "bare output-file mention is not a reference" 0 ""
 

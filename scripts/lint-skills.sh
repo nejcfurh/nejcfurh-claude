@@ -36,13 +36,14 @@ for f in "$dir"/*/SKILL.md; do
     esac
   fi
 
-  # Only ./-prefixed names are sibling files; bare `X.md` mentions are usually
-  # files the skill tells the agent to write (CONTEXT.md, STATE.md).
+  # Only ./ and ../ paths are file references, resolved from the skill folder;
+  # bare `X.md` mentions are usually files the skill tells the agent to write
+  # (CONTEXT.md, STATE.md).
   while IFS= read -r ref; do
     [ -n "$ref" ] || continue
-    [ -e "$skill_dir/${ref#./}" ] || fail "$rel references $ref, which does not exist in skills/$name/"
+    [ -e "$skill_dir/$ref" ] || fail "$rel references $ref, which does not exist relative to skills/$name/"
   done <<EOF
-$(grep -oE '\./[A-Za-z0-9_./-]+\.md' "$f" | sort -u)
+$(grep -oE '(\.\./|\./)[A-Za-z0-9_./-]+\.md' "$f" | sort -u)
 EOF
 
   # Claude Code pastes arguments into the command text before the shell
