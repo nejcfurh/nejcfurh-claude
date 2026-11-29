@@ -11,9 +11,17 @@ Use `gh`: `gh pr view <ref> --comments` for description and discussion, `gh pr d
 
 If the PR links a ticket or issue, read it and judge the diff against its **requirements** — they are the source of truth for the objective. The ticket's proposed solution is only a suggestion; don't penalize the PR for taking a different but valid approach.
 
+Read the repo's `CLAUDE.md` and, if present, `REVIEW.md` (root, and in the directories the diff touches). `REVIEW.md` is where code owners say what matters in their area: what counts as a failure, paths to ignore, what not to nitpick. Follow it over this skill's defaults; do not review an ignored path.
+
+**Set the risk tier from the change, not the author.** High: auth, billing and payments, CI workflow files, release, installer or auto-update code, migrations, and any path `REVIEW.md` or CODEOWNERS marks sensitive. Low: docs, copy, tests only, comments. Everything else is standard. A low-tier diff gets a quick pass for real bugs; a high-tier diff gets every dimension of the checklist and the specialist pass in step 5. State the tier and the reason in the review header.
+
 ## 2. Read beyond the diff
 
 Diff hunks alone can't establish correctness. Read enough surrounding code to judge each change in context: the full function/module being modified, callers of changed signatures, related tests. Check out the branch locally if that's easier.
+
+Judge the change as part of the system: does it fit the existing design, and does it break a caller, a consumer or a contract outside the diff? **For a bug-fix PR, find the root cause yourself** and compare: a fix that removes the symptom but leaves the cause is an ISSUE, and the finding names the cause.
+
+Read the PR's evidence (test output, commands run, screenshots). Evidence that does not exercise the changed path is not evidence; say so.
 
 ## 3. Review against the checklist
 
@@ -29,7 +37,13 @@ Each finding gets a severity, a `file:line` reference, and a concrete rationale 
 - **NIT** — style and polish; never blocks.
 - **PRAISE** — call out genuinely good work; reviews aren't only for faults.
 
-No vague findings — "this looks fragile" is not a finding; "file.ts:42 — `items[0]` throws on empty array; guard or use `.at(0)`" is.
+No vague findings — "this looks fragile" is not a finding; "file.ts:42 — `items[0]` throws on empty array; guard or use `.at(0)`" is. Never guess a filename or line: cite only what you read.
+
+**Mark pre-existing defects.** A real bug in lines the PR did not introduce (check with `git blame` or the diff) gets the tag **PRE-EXISTING** beside its severity. It does not count toward the verdict, and the author may fix it or ticket it. Do not let old code pull a PR into REQUEST CHANGES.
+
+**Name the class, not only the line.** When a defect can repeat (an unguarded index, a missing `await`, an unescaped value), grep the diff for the same pattern and name the class with every location. The author fixes all of them in one round, not one per review cycle.
+
+**Verify before you report.** For each BLOCKER and ISSUE, re-read the cited lines and the code path to its end (the guard is often in the caller or behind an early return). Where the claim is cheap to exercise (a pure function, a parser, a test), run it. Drop a finding you cannot confirm, or phrase it as a question. A false BLOCKER costs an agent author a full commit-and-review cycle.
 
 Ask of every change: **what must already be true outside this diff for this to be safe in production?** A migration or backfill that must run first, deploy ordering, a feature flag, an env var, a session refresh. If verifiable from the diff (e.g. whether the migration file is actually included), verify it there and report the result. If not, and the PR doesn't establish the precondition, that's a finding — state exactly what a human must verify before merge.
 
@@ -48,9 +62,19 @@ If a prior review of this PR exists (yours or another reviewer's), treat its BLO
 
 Then surface anything new since the last review with the same strictness. Suggestions and nits are not carried forward as a checklist.
 
+**The review must converge.** Count the prior review rounds on this PR.
+
+- From the **third** round on, review only the diff since the last reviewed commit (`git diff <last-reviewed-sha>..HEAD`), plus the reconciliation above. Do not re-read unchanged code for new findings; a new finding there is usually old code, so it is PRE-EXISTING.
+- Never re-report a finding already raised, accepted or dismissed with a reason.
+- If the same area still has open BLOCKERs or ISSUEs after **three** rounds, stop listing line fixes. Say the approach needs a rethink, and name what keeps failing.
+
 ## 7. Verdict
 
 End with:
 
-- **Verdict: APPROVE** (no blockers, issues acceptable or absent) or **Verdict: REQUEST CHANGES** (any blocker, or issues that must be addressed).
+- A one-line count: `N blockers, N issues, N suggestions, N nits (N pre-existing)`. With no findings, say so plainly: "No issues found."
+- **Verdict: APPROVE** (no blockers, issues acceptable or absent) or **Verdict: REQUEST CHANGES** (any blocker, or issues that must be addressed). PRE-EXISTING findings do not change the verdict.
 - All findings grouped by severity, blockers first.
+- **What this review could not check**: one line naming the paths, runtime behaviour or environments not exercised (for example: "migration not run", "UI not rendered"). Never leave it empty on a standard or high tier.
+- On a **high** tier, state that this verdict is not a human approval and name what a human must audit before merge.
+- If one finding class recurs across this PR's rounds or across PRs you have reviewed in this repo, say where to fix it at the source: a lint rule, a `CLAUDE.md` or `REVIEW.md` line, or a skill.

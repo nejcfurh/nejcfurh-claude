@@ -36,6 +36,10 @@ When the React Native profile is active:
 
 Strip `--react-native` / `--rn` from the arguments before parsing the remaining mode flags (`--pr`, `--staged`, file paths, etc.) so the React Native profile can be freely combined with any other mode.
 
+### Project review guidance
+
+Before the analysis, read the repo's `CLAUDE.md` and, if present, `REVIEW.md` (root, and in the directories under review). `REVIEW.md` is where code owners say what matters in their area: what counts as a failure, paths to ignore, what not to nitpick. Follow it over this skill's defaults, and skip ignored paths. A change that breaks a `CLAUDE.md` convention, or makes `CLAUDE.md` or other docs false, is a finding.
+
 ### Mode: Uncommitted Changes (default, no arguments)
 
 - Run `git diff` to get unstaged changes
@@ -339,6 +343,8 @@ For each finding, use this exact format:
 
 If a file has no findings, do not include it in the output.
 
+In diff modes (uncommitted, staged, `--pr`), a real defect in lines the diff did not introduce gets **PRE-EXISTING** after its severity (`**[WARNING · PRE-EXISTING] ...**`). It does not count toward the verdict.
+
 ### Summary Table
 
 End with a summary:
@@ -350,6 +356,8 @@ End with a summary:
 | WARNING  | N     |
 | INFO     | N     |
 ```
+
+Add a row for PRE-EXISTING when any exist. With no findings, skip the table and say plainly: "No issues found."
 
 ### Overall Verdict
 
@@ -365,14 +373,15 @@ Include a brief paragraph explaining the overall code quality and the most impor
 
 Follow these principles to ensure high-quality, useful reviews:
 
-1. **No false positives** -- Only flag issues you are confident about. When uncertain, phrase as a question rather than a finding.
+1. **No false positives** -- Only flag issues you are confident about. When uncertain, phrase as a question rather than a finding. Before reporting a CRITICAL or WARNING, re-read the cited lines and follow the code path to its end (the guard is often in the caller); run it where that is cheap. Never guess a filename or line number.
 2. **Read full context** -- Read the complete file for every changed file, not just the diff hunks. A change may look wrong in isolation but be correct in context, and DRY violations, security flows and architectural concerns are invisible inside a hunk.
 3. **Be specific and actionable** -- Every finding must include a concrete suggestion for how to fix it. Vague comments like "this could be improved" are not acceptable.
 4. **Respect intentional decisions** -- If code has a comment explaining why it is written a certain way, do not flag it unless the comment itself is wrong.
 5. **Prioritize impact** -- Focus on issues that affect correctness, security, and maintainability. Style issues are lowest priority.
 6. **Check existing patterns** -- Before flagging something as non-standard, search the codebase for how similar code is written elsewhere. The existing pattern might be intentional.
 7. **One review, not a rewrite** -- The goal is to catch problems, not to suggest a complete rewrite of working code.
-8. **Scale with diff size** -- For small changes, be thorough on every line. For large changes (>1000 lines), focus on CRITICAL and WARNING findings and note that INFO-level items would require a narrower scope.
+8. **Name the class** -- When a defect can repeat, grep the scope for the same pattern and list every location in one finding, so the author fixes all of them in one round.
+9. **Scale with diff size** -- For small changes, be thorough on every line. For large changes (>1000 lines), focus on CRITICAL and WARNING findings and note that INFO-level items would require a narrower scope.
 
 ## Important Notes
 
