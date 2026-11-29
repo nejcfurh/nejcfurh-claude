@@ -52,6 +52,23 @@ expect "a blocking hook wired with || true fails" 1 \
   "pre-message-pronoun-gate.sh blocks with exit 2 but settings.json does not exec it" "$r"
 
 r=$(copy_repo)
+: > "$r/hooks/pre-new-unlisted-gate.sh"
+chmod +x "$r/hooks/pre-new-unlisted-gate.sh"
+expect "a hook the README does not name fails" 1 \
+  "README.md does not name hooks/pre-new-unlisted-gate.sh" "$r"
+
+r=$(copy_repo)
+mkdir -p "$r/skills/new-unlisted-skill"
+printf -- '---\nname: new-unlisted-skill\ndescription: A fixture.\n---\n' > "$r/skills/new-unlisted-skill/SKILL.md"
+expect "a skill the README does not name fails" 1 \
+  "README.md skills row does not name skills/new-unlisted-skill" "$r"
+
+r=$(copy_repo)
+rm -rf "$r/skills/log-papercut"
+expect "a README skill name with no skill folder fails" 1 \
+  "README.md skills row names \`log-papercut\`, which is not a skill in this repo" "$r"
+
+r=$(copy_repo)
 mutate "$r" '.permissions.deny = []'
 expect "settings.json without deny rules fails" 1 "settings.json has no permissions.deny rules" "$r"
 

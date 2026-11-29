@@ -235,6 +235,35 @@ $mentions
 EOF
 ok "references checked"
 
+echo "== README coverage"
+# The README tables are hand-kept, and a hook or skill that is added, renamed or
+# removed leaves them wrong without failing anything. Every hook and script is
+# named, and the skills row names exactly the skill folders that exist.
+for f in "$REPO"/hooks/*.sh "$REPO"/scripts/*.sh; do
+  name=$(basename "$f")
+  grep -qF "\`$name\`" "$REPO/README.md" || err "README.md does not name ${f#"$REPO"/}"
+done
+skills_row=$(grep -m1 '^| `skills/` |' "$REPO/README.md")
+if [ -z "$skills_row" ]; then
+  err "README.md has no skills/ row in the What's inside table"
+else
+  for d in "$REPO"/skills/*/; do
+    name=$(basename "$d")
+    # A git-ignored skill folder (licensed per seat, synced) is not part of the repo.
+    # Read from .gitignore, not `git check-ignore`: the lint also runs on a copy
+    # that has no .git.
+    grep -qxF "skills/$name/" "$REPO/.gitignore" 2>/dev/null && continue
+    printf '%s' "$skills_row" | grep -qF "\`$name\`" || err "README.md skills row does not name skills/$name"
+  done
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    [ -d "$REPO/skills/$name" ] || err "README.md skills row names \`$name\`, which is not a skill in this repo"
+  done <<EOF
+$(printf '%s' "$skills_row" | grep -oE '`[a-z][a-z0-9-]+`' | tr -d '`' | sort -u)
+EOF
+fi
+ok "README coverage checked"
+
 echo ""
 if [ "$errors" -eq 0 ]; then
   echo "Config lint passed."
