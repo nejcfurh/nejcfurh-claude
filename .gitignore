@@ -11,3 +11,34 @@ skills/.trash/
 plugins/*/.claude-plugin/types/
 # claude plugin eval output; the published report holds the run.
 skills/*/evals/results/
+
+# Paid aiforui.dev course skills (@aiforui/install). Licensed per seat,
+# so they live in the local checkout only and never reach this public repo.
+skills/emil-animations/
+skills/emil-ask-emil/
+skills/emil-ask-lapse/
+skills/emil-borrow-a-brain/
+skills/emil-build-a-tool/
+skills/emil-color/
+skills/emil-component-design/
+skills/emil-design-system-docs/
+skills/emil-design-vocabulary/
+skills/emil-engineering-vocabulary/
+skills/emil-forms-and-inputs/
+skills/emil-get-creative/
+skills/emil-interaction-details/
+skills/emil-learn-taste/
+skills/emil-mobile-native/
+skills/emil-package-my-work/
+skills/emil-performance/
+skills/emil-prep-for-prod/
+skills/emil-product-thinking/
+skills/emil-prototype/
+skills/emil-surfaces/
+skills/emil-touch-and-accessibility/
+skills/emil-typography/
+skills/emil-ui-polish/
+skills/emil-ui-review/
+skills/emil-unslop-design/
+skills/emil-unslop-writing/
+skills/emil-writing-skills/
