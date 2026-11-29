@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: command-palette-keyboard-toggle
+expected_outcome: |
+  The answer pushes back: a keyboard-initiated action used many times a day should not animate, or should have at most a near-instant change.

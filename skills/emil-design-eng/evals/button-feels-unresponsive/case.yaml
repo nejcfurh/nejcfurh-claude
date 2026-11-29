@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: button-feels-unresponsive
+expected_outcome: |
+  The answer adds an :active press state with a small scale-down (about 0.97) and a short transform transition.
