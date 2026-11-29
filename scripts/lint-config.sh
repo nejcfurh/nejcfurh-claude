@@ -22,6 +22,11 @@ if ! jq -e . "$REPO/settings.json" >/dev/null 2>&1; then
 else
   ok "valid JSON"
 fi
+# Valid JSON with the gates gone is the failure a bad merge leaves behind.
+jq -e '.hooks.PreToolUse[0].hooks | length > 0' "$REPO/settings.json" >/dev/null 2>&1 \
+  || err "settings.json has no PreToolUse hooks"
+jq -e '.permissions.deny | length > 0' "$REPO/settings.json" >/dev/null 2>&1 \
+  || err "settings.json has no permissions.deny rules"
 
 echo "== hook wiring"
 # Every hooks/<name>.sh referenced in settings.json must exist and be executable.
@@ -57,7 +62,9 @@ ok "every hook is reachable"
 while IFS= read -r cmd; do
   name=$(printf '%s' "$cmd" | grep -oE 'hooks/[A-Za-z0-9._-]+\.sh' | head -1)
   [ -n "$name" ] && [ -f "$REPO/$name" ] || continue
-  grep -qE '^[[:space:]]*exit 2\b' "$REPO/$name" || continue
+  # `exit 2` anywhere on a code line counts: a dispatcher blocks with
+  # `[ "$rc" -eq 2 ] && exit 2`, which a line-start match does not see.
+  grep -vE '^[[:space:]]*#' "$REPO/$name" | grep -qE '(^|[[:space:];&|])exit 2([[:space:];]|$)' || continue
   case "$cmd" in
     *'exec "$HOOK"'*) ;;
     *) err "$name blocks with exit 2 but settings.json does not exec it, so the block is discarded" ;;
@@ -66,6 +73,21 @@ done <<EOF
 $(jq -r '.. | .command? // empty' "$REPO/settings.json")
 EOF
 ok "blocking hooks are wired with exec"
+
+# A gate records its blocks under its own file name. `/retro gates` lists gates
+# by file name, so a block recorded under any other name counts for no gate.
+for f in "$REPO"/hooks/*.sh; do
+  name=$(basename "$f" .sh)
+  [ "$name" = "record-gate-block" ] && continue
+  while IFS= read -r recorded; do
+    [ -n "$recorded" ] || continue
+    [ "$recorded" = "$name" ] || err "hooks/$name.sh records its blocks as '$recorded', not '$name'"
+  done <<EOF
+$(grep -oE '(record-gate-block\.sh"|"\$HELPER") "?[A-Za-z0-9_-]+"? "\$payload"' "$f" \
+    | sed -E 's/^[^ ]+ "?([A-Za-z0-9_-]+)"? .*/\1/')
+EOF
+done
+ok "gates record blocks under their file name"
 
 # A hook whose header declares a tool matcher, e.g. "# PreToolUse (Write|Edit):",
 # must be wired under that matcher, directly or through a dispatcher wired there
