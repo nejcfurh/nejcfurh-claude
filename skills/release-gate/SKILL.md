@@ -1,9 +1,9 @@
 ---
-name: ship
-description: Full pre-release gate before merging or releasing, run in order — /verify-done, rebase onto the target branch, a `/security-review` pass and a dependency audit, an independent fresh-context check of the diff, stale-doc and version updates, then opens the PR. Invoke when the user says "ship", "release", or "ready to merge". Use /pr to only open a pull request, /commit to only commit and push, /verify-done to only run the checks; ship is the superset, stops at the first failing step, and never merges — it hands back the PR URL.
+name: release-gate
+description: Full pre-release gate before merging or releasing, run in order — /verify-done, rebase onto the target branch, a `/security-review` pass and a dependency audit, an independent fresh-context check of the diff, stale-doc and version updates, then opens the PR. Invoke when the user says "ship", "release", or "ready to merge". Use /pr to only open a pull request, /commit to only commit and push, /verify-done to only run the checks; release-gate is the superset, stops at the first failing step, and never merges — it hands back the PR URL.
 ---
 
-Ship: $ARGUMENTS
+Release gate: $ARGUMENTS
 
 Run every step in order. Stop and report if any step fails.
 
