@@ -23,7 +23,7 @@ library application support scratch workspaces workspace src code repo repos tmp
 app apps web site sites api backend frontend mobile ios android server client public main
 test tests spec dist build node modules claude anthropic github gitlab com org net www
 plugins plugin studio design designs config configs hooks rules skills skill agents notes review
-data assets images static shared common core utils lib libs bin scripts script"
+data assets images static shared common core utils lib libs bin scripts script cwd"
 
 # leak_self_terms <repo-root> — the guarded repo's own identity: the segments of its
 # origin owner/name and of its main checkout's folder name. The project list holds

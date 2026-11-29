@@ -80,6 +80,9 @@ check "a folder that only shares the login as a prefix keeps its name" " project
 mkdir -p "$CLAUDE_PROJECTS_DIR/-Users-x-Projects-zenithco-review"
 check "a generic segment like review is not a project term" "" "$(leak_scan "an independent review of the diff")"
 check "the same project's distinctive segment still blocks" " project-name" "$(leak_scan "the zenithco project")"
+mkdir -p "$CLAUDE_PROJECTS_DIR/-Users-x-Projects-cwd-vantaco"
+check "a generic segment like cwd is not a project term" "" "$(leak_scan "test: read the real cwd of the process")"
+check "a project with a cwd segment still blocks on its distinctive one" " project-name" "$(leak_scan "the vantaco repo")"
 
 # A Claude worktree folder is the parent project plus `--claude-worktrees-<branch>-<hex>`.
 # Its branch words are task vocabulary; only the parent is a project. The parent has no
