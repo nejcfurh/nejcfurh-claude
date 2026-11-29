@@ -109,6 +109,19 @@ git -C "$repo" checkout -q main 2>/dev/null
 out=$(SKIP_EDIT_BRANCH_DRIFT_GATE=1 edit s1 "$repo/a.ts")
 check "SKIP env silences the gate" quiet "$out" $?
 
+# --- state of sessions older than a week is forgotten --------------------------
+: > "$EDIT_BRANCH_STATE_DIR/session_from_last_month"
+touch -t 202601010000 "$EDIT_BRANCH_STATE_DIR/session_from_last_month"
+: > "$EDIT_BRANCH_STATE_DIR/session_from_today"
+edit s-prune "$repo/a.ts" >/dev/null
+if [ ! -e "$EDIT_BRANCH_STATE_DIR/session_from_last_month" ] && [ -e "$EDIT_BRANCH_STATE_DIR/session_from_today" ]; then
+  echo "PASS: an edit prunes state older than a week and keeps recent state"
+  pass=$((pass + 1))
+else
+  echo "FAIL: an edit prunes state older than a week and keeps recent state"
+  fail=$((fail + 1))
+fi
+
 echo
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ] || exit 1

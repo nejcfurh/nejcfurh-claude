@@ -61,8 +61,8 @@ esac
 
 # Any command that publishes text to a shared surface, in a repo that carries
 # .leak-guard. Inert everywhere else, so it never fires in a client's own repo.
-# Routed rather than unconditional: this dispatcher runs on every Bash call, so an
-# unrouted gate spends a process spawn on every `ls`.
+# Routed rather than unconditional: this dispatcher runs on every gh command, so an
+# unrouted gate spends a process spawn on every `gh pr view`.
 case "$cmd" in
   *"gh pr create"* | *"gh pr edit"* | *"gh pr comment"* | *"gh issue create"* | *"gh issue edit"* | \
     *"gh issue comment"* | *"gh release create"* | *"gh api"*)

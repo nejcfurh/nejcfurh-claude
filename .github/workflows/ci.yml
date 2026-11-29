@@ -28,19 +28,9 @@ jobs:
         run: shellcheck -S warning hooks/*.sh scripts/*.sh tests/*.sh
 
   config-lint:
-    name: Config lint (wiring, frontmatter, references)
+    name: Config lint (settings, wiring, frontmatter, references)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Lint config repo
         run: bash scripts/lint-config.sh
-
-  settings-valid:
-    name: settings.json is valid JSON
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Parse settings.json and hook wiring
-        run: |
-          jq -e '.hooks.PreToolUse[0].hooks | length > 0' settings.json
-          jq -e '.permissions.deny | length > 0' settings.json

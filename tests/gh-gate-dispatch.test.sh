@@ -62,14 +62,10 @@ rc_of() { printf '%s' "${1%%|*}"; }
 out_of() { printf '%s' "${1#*|}"; }
 
 # --- the merge gate still blocks through the dispatcher ------------------------
+# One case proves the routing. The command forms the gate catches are
+# pre-merge-gate.test.sh's subject.
 r=$(run "$repo" 'gh pr merge 123 --squash')
 check "gh pr merge blocked" "2" "$(rc_of "$r")"
-
-r=$(run "$repo" 'git push origin feat/x && gh pr merge 123')
-check "merge buried in a compound command blocked" "2" "$(rc_of "$r")"
-
-r=$(run "$repo" 'gh api -X PUT repos/o/r/pulls/1/merge')
-check "gh api merge endpoint blocked" "2" "$(rc_of "$r")"
 
 # --- THE FINDING: a blocked command must not also emit the state envelope -----
 r=$(run "$repo" 'gh pr merge 123 --squash')
@@ -109,6 +105,19 @@ check "gh stack committing behind the gates blocked" "2" "$(rc_of "$r")"
 
 r=$(run "$repo" 'gh stack add slice-two')
 check "gh stack creating only a branch allowed" "0" "$(rc_of "$r")"
+
+# --- the outbound leak gate is reached -----------------------------------------
+# Driven with a quoted body-file path: the form the gate once skipped.
+leakrepo=$(mktemp -d "${TMPDIR:-/tmp}/hooktest.XXXXXX")
+git init -q -b feat/x "$leakrepo" >/dev/null 2>&1
+: > "$leakrepo/.leak-guard"
+mkdir -p "$leakrepo/projects"
+printf '%s\n' 'zzprivateword' > "$leakrepo/patterns"
+printf '%s\n' 'Work delivered for zzprivateword this week.' > "$leakrepo/body.md"
+r=$(CLAUDE_LEAK_PATTERNS="$leakrepo/patterns" CLAUDE_PROJECTS_DIR="$leakrepo/projects" \
+  run "$leakrepo" 'gh pr comment 4 --body-file "body.md"')
+check "publish with a leaking quoted body file blocked" "2" "$(rc_of "$r")"
+rm -rf "$leakrepo"
 
 # --- commands that reach no gate ----------------------------------------------
 r=$(run "$repo" 'gh issue list')

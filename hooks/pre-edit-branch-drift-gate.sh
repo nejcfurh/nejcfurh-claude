@@ -65,6 +65,8 @@ previous=""
 [ -f "$state_file" ] && previous=$(cat "$state_file" 2>/dev/null)
 
 printf '%s' "$branch" > "$state_file" 2>/dev/null || exit 0
+# Opportunistic cleanup: forget sessions older than a week.
+find "$state_dir" -type f -mtime +7 -delete 2>/dev/null
 
 # Nothing to compare on the first edit, and nothing to say when it has not moved.
 [ -n "$previous" ] || exit 0

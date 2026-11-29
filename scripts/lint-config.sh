@@ -22,6 +22,11 @@ if ! jq -e . "$REPO/settings.json" >/dev/null 2>&1; then
 else
   ok "valid JSON"
 fi
+# Valid JSON with the gates gone is the failure a bad merge leaves behind.
+jq -e '.hooks.PreToolUse[0].hooks | length > 0' "$REPO/settings.json" >/dev/null 2>&1 \
+  || err "settings.json has no PreToolUse hooks"
+jq -e '.permissions.deny | length > 0' "$REPO/settings.json" >/dev/null 2>&1 \
+  || err "settings.json has no permissions.deny rules"
 
 echo "== hook wiring"
 # Every hooks/<name>.sh referenced in settings.json must exist and be executable.
@@ -57,7 +62,9 @@ ok "every hook is reachable"
 while IFS= read -r cmd; do
   name=$(printf '%s' "$cmd" | grep -oE 'hooks/[A-Za-z0-9._-]+\.sh' | head -1)
   [ -n "$name" ] && [ -f "$REPO/$name" ] || continue
-  grep -qE '^[[:space:]]*exit 2\b' "$REPO/$name" || continue
+  # `exit 2` anywhere on a code line counts: a dispatcher blocks with
+  # `[ "$rc" -eq 2 ] && exit 2`, which a line-start match does not see.
+  grep -vE '^[[:space:]]*#' "$REPO/$name" | grep -qE '(^|[[:space:];&|])exit 2([[:space:];]|$)' || continue
   case "$cmd" in
     *'exec "$HOOK"'*) ;;
     *) err "$name blocks with exit 2 but settings.json does not exec it, so the block is discarded" ;;
@@ -66,6 +73,21 @@ done <<EOF
 $(jq -r '.. | .command? // empty' "$REPO/settings.json")
 EOF
 ok "blocking hooks are wired with exec"
+
+# A gate records its blocks under its own file name. `/retro gates` lists gates
+# by file name, so a block recorded under any other name counts for no gate.
+for f in "$REPO"/hooks/*.sh; do
+  name=$(basename "$f" .sh)
+  [ "$name" = "record-gate-block" ] && continue
+  while IFS= read -r recorded; do
+    [ -n "$recorded" ] || continue
+    [ "$recorded" = "$name" ] || err "hooks/$name.sh records its blocks as '$recorded', not '$name'"
+  done <<EOF
+$(grep -oE '(record-gate-block\.sh"|"\$HELPER") "?[A-Za-z0-9_-]+"? "\$payload"' "$f" \
+    | sed -E 's/^[^ ]+ "?([A-Za-z0-9_-]+)"? .*/\1/')
+EOF
+done
+ok "gates record blocks under their file name"
 
 # A hook whose header declares a tool matcher, e.g. "# PreToolUse (Write|Edit):",
 # must be wired under that matcher, directly or through a dispatcher wired there
@@ -212,6 +234,35 @@ done <<EOF
 $mentions
 EOF
 ok "references checked"
+
+echo "== README coverage"
+# The README tables are hand-kept, and a hook or skill that is added, renamed or
+# removed leaves them wrong without failing anything. Every hook and script is
+# named, and the skills row names exactly the skill folders that exist.
+for f in "$REPO"/hooks/*.sh "$REPO"/scripts/*.sh; do
+  name=$(basename "$f")
+  grep -qF "\`$name\`" "$REPO/README.md" || err "README.md does not name ${f#"$REPO"/}"
+done
+skills_row=$(grep -m1 '^| `skills/` |' "$REPO/README.md")
+if [ -z "$skills_row" ]; then
+  err "README.md has no skills/ row in the What's inside table"
+else
+  for d in "$REPO"/skills/*/; do
+    name=$(basename "$d")
+    # A git-ignored skill folder (licensed per seat, synced) is not part of the repo.
+    # Read from .gitignore, not `git check-ignore`: the lint also runs on a copy
+    # that has no .git.
+    grep -qxF "skills/$name/" "$REPO/.gitignore" 2>/dev/null && continue
+    printf '%s' "$skills_row" | grep -qF "\`$name\`" || err "README.md skills row does not name skills/$name"
+  done
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    [ -d "$REPO/skills/$name" ] || err "README.md skills row names \`$name\`, which is not a skill in this repo"
+  done <<EOF
+$(printf '%s' "$skills_row" | grep -oE '`[a-z][a-z0-9-]+`' | tr -d '`' | sort -u)
+EOF
+fi
+ok "README coverage checked"
 
 echo ""
 if [ "$errors" -eq 0 ]; then

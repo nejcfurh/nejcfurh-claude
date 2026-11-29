@@ -73,6 +73,8 @@ fires "db client into tail" 'psql -c "select 1" | tail -2'
 fires "dump into wc" 'pg_dump --data-only | wc -l'
 fires "build tool into tail" 'make build | tail -5'
 fires "python tests into tail" 'pytest -q | tail -5'
+fires "a tool run by path" './node_modules/.bin/tsc --noEmit | tail -5'
+fires "a tool after a separator" 'cd app;make | tail -5'
 
 # --- quiet: inspection pipelines, the common and correct shape ---------------
 quiet "git log into head" 'git log --oneline | head -20'
@@ -83,6 +85,9 @@ quiet "cat into sed" 'cat file.txt | sed -n "1,20p"'
 quiet "find into head" 'find . -name "*.ts" | head'
 quiet "docker ps into head" 'docker ps -a | head -20'
 quiet "lsof into head" 'lsof -nP -iTCP:3000 -sTCP:LISTEN | head -2'
+quiet "a tool name inside a longer word" 'make_nojq_bin "$dir" | sed -n 1p'
+quiet "a tool name as a word suffix" 'remake --list | head -5'
+quiet "a tool name with a hyphenated suffix" 'cat tsc-notes.md | head'
 
 # --- quiet: status already handled -------------------------------------------
 quiet "pipefail set" 'set -o pipefail; npm run test | tail -5'

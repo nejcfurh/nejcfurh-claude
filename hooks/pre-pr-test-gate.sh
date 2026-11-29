@@ -23,9 +23,8 @@ case "$cmd" in
   *) exit 0 ;;
 esac
 
-# This hook is wired directly (not through the git dispatcher), so nothing
-# has moved us to the checkout the Bash tool is in — the payload's cwd is
-# the only signal. Without this, worktree flows test the wrong tree.
+# gh-gate-dispatch.sh changes to the directory the hook input names. This repeats it
+# for a direct run of the gate, so worktree flows never test the wrong tree.
 payload_cwd=$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null)
 if [ -n "$payload_cwd" ] && [ -d "$payload_cwd" ]; then
   cd "$payload_cwd" 2>/dev/null || true
@@ -33,11 +32,9 @@ fi
 
 # A leading `cd <path> &&` names the target checkout explicitly and wins
 # over the cwd (same approach as the push gates; gh has no -C flag).
-target=""
-target=$(printf '%s\n' "$cmd" | sed -n '1s/^cd[[:space:]]\{1,\}"\([^"]*\)"[[:space:]]*&&.*/\1/p')
-[ -n "$target" ] || target=$(printf '%s\n' "$cmd" | sed -n "1s/^cd[[:space:]]\{1,\}'\([^']*\)'[[:space:]]*&&.*/\1/p")
-[ -n "$target" ] || target=$(printf '%s\n' "$cmd" | sed -n '1s/^cd[[:space:]]\{1,\}\([^[:space:]]*\)[[:space:]]*&&.*/\1/p')
-case "$target" in *'$'*) target="" ;; esac
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "$0")/gh-cmd-lib.sh"
+target=$(gh_cmd_cd_target "$cmd")
 
 repo=""
 for cand in "$target" "$PWD" "${CLAUDE_PROJECT_DIR:-}"; do

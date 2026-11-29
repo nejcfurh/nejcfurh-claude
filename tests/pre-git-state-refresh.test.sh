@@ -100,10 +100,22 @@ else
 fi
 
 # A stale cache entry must refetch.
+: > "$cache/entry-of-a-branch-pushed-long-ago"
 touch -t 202601010000 "$cache"/* 2>/dev/null
+: > "$cache/entry-of-a-branch-pushed-today"
 out=$(payload 'git push' \
   | (cd "$repo" && PATH="$stub:$PATH" PR_STATE_CACHE_DIR="$cache" bash "$SUT") 2>/dev/null)
 check "stale cache still emits the context line" "no-open-pr" "$out"
+
+# Writing the cache forgets entries older than a week, and only those.
+left=$(find "$cache" -type f | wc -l | tr -d '[:space:]')
+if [ ! -e "$cache/entry-of-a-branch-pushed-long-ago" ] && [ -e "$cache/entry-of-a-branch-pushed-today" ] && [ "$left" = "2" ]; then
+  echo "PASS: a cache write prunes entries older than a week and keeps recent ones"
+  pass=$((pass + 1))
+else
+  echo "FAIL: a cache write prunes entries older than a week and keeps recent ones — $left file(s) left"
+  fail=$((fail + 1))
+fi
 calls=$(wc -l < "$counter" | tr -d '[:space:]')
 if [ "$calls" = "2" ]; then
   echo "PASS: stale cache refetches (2 gh calls)"

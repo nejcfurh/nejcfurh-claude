@@ -37,6 +37,12 @@ run_case "merge buried in compound command blocked" 2 \
 run_case "gh api merge endpoint blocked" 2 \
   'gh api repos/owner/repo/pulls/5/merge -X PUT'
 
+# A here-string is not a heredoc opener. Read as one, it dropped every later
+# line from the scan, the merge included.
+run_case "merge on the line after a here-string blocked" 2 \
+  'grep x <<<WORD
+gh pr merge 123'
+
 run_case "gh pr view allowed" 0 \
   'gh pr view 123'
 

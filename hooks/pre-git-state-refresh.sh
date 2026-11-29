@@ -32,12 +32,9 @@ case "$cmd" in
     ;;
 esac
 
-# On the direct `gh pr *` wiring this hook is NOT routed through the git
-# dispatcher, so nothing has moved us to the checkout the Bash tool is in —
-# the payload's cwd is the only signal (same reason as pre-pr-test-gate.sh).
-# Without this, a worktree gh-pr flow resolves the wrong checkout's branch and
-# the advisory [pr-state] line reports a stale PR. For git commands the
-# dispatcher has already cd'd here, so this is a harmless no-op.
+# Both dispatchers change to the directory the hook input names, so this is a no-op
+# under them. It stays for a direct run of the hook: without it a worktree flow
+# resolves the wrong checkout's branch and [pr-state] reports a stale PR.
 payload_cwd=$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null)
 if [ -n "$payload_cwd" ] && [ -d "$payload_cwd" ]; then
   cd "$payload_cwd" 2>/dev/null || true
@@ -129,6 +126,9 @@ emit_cached() {
   if [ -n "$cache_file" ]; then
     mkdir -p "$(dirname "$cache_file")" 2>/dev/null \
       && printf '%s\n' "$1" > "$cache_file" 2>/dev/null
+    # An entry is read for one minute and there is one per repo and branch, so
+    # without this the directory grows by a file for every branch ever pushed.
+    find "$(dirname "$cache_file")" -type f -mtime +7 -delete 2>/dev/null
   fi
   emit "$1"
 }

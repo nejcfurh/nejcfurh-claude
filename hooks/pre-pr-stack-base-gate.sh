@@ -40,20 +40,9 @@ esac
 
 # A here-document body is data, not commands: a PR body that describes this gate
 # must not trip it.
-scrubbed=$(printf '%s\n' "$cmd" | awk '
-  BEGIN { inhd = 0; term = "" }
-  {
-    if (inhd) { if ($0 == term) inhd = 0; next }
-    if (match($0, /<<-?[\047"]?[A-Za-z_][A-Za-z0-9_]*[\047"]?/)) {
-      m = substr($0, RSTART, RLENGTH)
-      sub(/^<<-?/, "", m)
-      gsub(/[\047"]/, "", m)
-      term = m
-      inhd = 1
-    }
-    print
-  }
-')
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "$0")/gh-cmd-lib.sh"
+scrubbed=$(gh_cmd_scrub_heredocs "$cmd")
 
 # Unquote the two values this gate reads (branch and repo names hold no spaces),
 # then blank every other quoted span, so a title that mentions `--base x` is text.
@@ -95,7 +84,7 @@ default=$("$gh_bin" "$@" --json defaultBranchRef --jq '.defaultBranchRef.name' 2
 [ -n "$default" ] && [ "$default" = "$base" ] && exit 0
 
 HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/record-gate-block.sh"
-[ -x "$HELPER" ] && "$HELPER" pr-stack-base "$payload" >/dev/null 2>&1
+[ -x "$HELPER" ] && "$HELPER" pre-pr-stack-base-gate "$payload" >/dev/null 2>&1
 
 cat >&2 <<MSG
 BLOCKED: the base \`$base\` is the head branch of open PR #$pr.

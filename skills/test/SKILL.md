@@ -34,4 +34,4 @@ Write tests for: $ARGUMENTS
 ## Running
 
 - During development, run only the focused test file for a fast loop.
-- Before declaring done, run the full suite — your change may break tests elsewhere.
+- Before declaring done, run `/verify-done` — your change may break tests elsewhere. It runs the tests related to the changed files, and the full suite when the diff can reach tests it cannot name.

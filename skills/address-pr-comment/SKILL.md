@@ -46,7 +46,11 @@ git status --short                       # check for pre-existing local changes
 
 Some repos run an automated PR review (a bot comment, often carrying a marker
 line — check CLAUDE.md or past PRs for the signature). Right after a PR opens
-that review may not exist yet. If one is expected, poll (bounded) for it:
+that review may not exist yet. If one is expected, poll (bounded) for it. The
+loop runs for up to 60 minutes and a foreground Bash command stops at 10, so run
+it in the background (`run_in_background: true`) with the sandbox disabled (`gh`
+reads its own login); the harness re-invokes you when it exits. Where the app's
+PR monitor is on for this PR, its event is the wait: do not poll on top of it.
 
 ```bash
 MARKER="<the repo's bot-review signature, or the bot's login>"

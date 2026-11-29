@@ -68,11 +68,13 @@ leak_derived_terms() {
 }
 
 leak_project_terms() {
-  local dir="${CLAUDE_PROJECTS_DIR:-$HOME/.claude/projects}" name segment lower home_prefix
+  local dir="${CLAUDE_PROJECTS_DIR:-$HOME/.claude/projects}" name home_prefix stop
   [ -d "$dir" ] || return 0
   # Every project under home starts with the encoded home path, so its segments —
   # the login name among them — identify the machine, not an engagement.
   home_prefix=$(printf '%s' "${HOME:-}" | tr -c '[:alnum:]' '-')
+  # The stoplist spans several lines; awk takes it as one line of words.
+  stop=$(printf '%s' "$LEAK_STOPWORDS" | tr '\n' ' ')
 
   for name in "$dir"/*; do
     [ -d "$name" ] || continue
@@ -85,22 +87,16 @@ leak_project_terms() {
       "$home_prefix"-*) name=${name#"$home_prefix"} ;;
     esac
     printf '%s\n' "${name//-/ }"
-  done | tr ' ' '\n' | while IFS= read -r segment; do
-    [ -n "$segment" ] || continue
-    [ "${#segment}" -ge 3 ] || continue
+  done | tr ' ' '\n' | tr '[:upper:]' '[:lower:]' | awk -v stop="$stop" '
+    # One pass over every segment. A process per segment made each scan take
+    # five seconds on a machine with a hundred projects.
+    BEGIN { n = split(stop, words, " "); for (i = 1; i <= n; i++) skip[words[i]] = 1 }
+    length($0) < 3 { next }
     # Pure hex or numeric segments are ids from scratch workspaces, not names.
-    case "$segment" in
-      *[!0-9a-fA-F]*) ;;
-      *) continue ;;
-    esac
-    lower=$(printf '%s' "$segment" | tr '[:upper:]' '[:lower:]')
-    # The stoplist spans several lines; without flattening, a term followed by a
-    # newline never matches " term " and every entry after the first line is inert.
-    case " $(printf '%s' "$LEAK_STOPWORDS" | tr '\n' ' ') " in
-      *" $lower "*) continue ;;
-    esac
-    printf '%s\n' "$lower"
-  done | sort -u
+    /^[0-9a-f]+$/ { next }
+    ($0 in skip) { next }
+    { print }
+  ' | sort -u
 }
 
 # leak_scan [--repo <root>] [text] — prints the matched classes, space separated,
