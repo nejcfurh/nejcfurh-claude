@@ -4,6 +4,10 @@
 # context window, ~155k on 1M), and a project's own CLAUDE.md counts toward
 # that total too — so the user-level files stay well below it. A rule edit
 # that goes over makes room for itself by tightening something else.
+#
+# The budget is 100k, not the 120k the warning allows: every character here
+# loads into every session, and the set grows to whatever the cap is. It sat
+# at 120k for six weeks, was cut to 85k, and regrew 600 chars a day.
 # Chars are counted as Claude Code counts them: JavaScript string length
 # (two-byte code units), not bytes.
 # Run: bash instruction-budget.test.sh
@@ -11,7 +15,7 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
-BUDGET=${INSTRUCTION_BUDGET:-120000}
+BUDGET=${INSTRUCTION_BUDGET:-100000}
 
 command -v python3 >/dev/null 2>&1 || { echo "FAIL: python3 is required to count instruction chars"; exit 1; }
 
