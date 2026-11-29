@@ -107,7 +107,7 @@ done
 # .feedbackSurveyState and .model. The active model is per-machine runtime
 # state (Claude Code rewrites it into the symlinked settings.json on every
 # /model), so tracking it means a perpetually dirty file; set it with /model
-# or in settings.local.json instead.
+# instead.
 #
 # The driver is a script, not an inline `jq … || cat`: git pipes the file to the
 # filter, so jq consumes stdin before it fails and the inline fallback has
