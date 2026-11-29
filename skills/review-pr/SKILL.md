@@ -23,9 +23,13 @@ Judge the change as part of the system: does it fit the existing design, and doe
 
 Read the PR's evidence (test output, commands run, screenshots). Evidence that does not exercise the changed path is not evidence; say so.
 
-## 3. Review against the checklist
+## 3. Bug hunt with `/code-review`, then the checklist
 
-Work through `./checklist.md` (in this skill's directory) dimension by dimension.
+Invoke the built-in `/code-review` skill (Skill tool) on the PR for the correctness hunt. It runs several reviewer agents in parallel and votes on each finding. Pick the level from the risk tier: `low` for a low tier, `medium` for standard, `high` for high (args such as `medium <pr-number>`). Never pass `max` or `ultra` unless the user asks, and never `--comment` or `--fix`: this review posts and edits nothing.
+
+Map its findings into this skill's buckets: `important` → BLOCKER or ISSUE by impact, `nit` → NIT, `pre_existing` → the PRE-EXISTING tag. Re-read the cited lines before you adopt each one; a finding you cannot confirm is dropped or asked as a question.
+
+Then work through `./checklist.md` (in this skill's directory) dimension by dimension for what the bug hunt does not cover: scope, tests, type safety, project conventions and docs, readability.
 
 ## 4. Classify every finding
 
