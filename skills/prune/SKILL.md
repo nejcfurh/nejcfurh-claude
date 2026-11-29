@@ -10,8 +10,11 @@ description: >
 ---
 
 If no diff is in context, fetch one first: run `git diff HEAD` for uncommitted
-changes, `gh pr diff $ARGUMENTS` for a PR number, or `git diff main...HEAD`
-for the current branch.
+changes, `gh pr diff $ARGUMENTS` for a PR number, or, for the current branch,
+`git fetch origin` and then `git diff origin/<base>...HEAD`. The base is the open
+PR's base (`gh pr view --json baseRefName`); with no PR, run
+`~/.claude/scripts/detect-parent-branch.sh` (stacked-PR aware, prints the base on
+stdout).
 
 Review diffs for unnecessary complexity. One line per finding: location, what
 to cut, what replaces it. The diff's best outcome is getting shorter.

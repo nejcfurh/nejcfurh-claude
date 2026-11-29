@@ -58,6 +58,45 @@ check "a command without a heredoc is unchanged" \
   "gh pr view 1 && gh pr list" \
   "$(gh_cmd_scrub_heredocs "gh pr view 1 && gh pr list")"
 
+check "a spaced shift inside arithmetic opens no heredoc" \
+  'echo $(( 1 << n ))
+gh stack add -Am msg' \
+  "$(gh_cmd_scrub_heredocs 'echo $(( 1 << n ))
+gh stack add -Am msg')"
+
+check "a spaced shift inside nested arithmetic opens no heredoc" \
+  'x=$(( (1 << n) + 1 ))
+gh pr merge 1' \
+  "$(gh_cmd_scrub_heredocs 'x=$(( (1 << n) + 1 ))
+gh pr merge 1')"
+
+check "a heredoc fed to a shell keeps its body, which runs" \
+  "bash << EOF
+gh stack add -Am msg
+EOF" \
+  "$(gh_cmd_scrub_heredocs "bash << EOF
+gh stack add -Am msg
+EOF")"
+
+check "a heredoc piped into a shell keeps its body" \
+  "cat <<'EOF' | sh
+gh pr merge 1
+EOF" \
+  "$(gh_cmd_scrub_heredocs "cat <<'EOF' | sh
+gh pr merge 1
+EOF")"
+
+check "a word that only contains a shell name does not keep the body" \
+  "cat <<EOF > bash-notes.md" \
+  "$(gh_cmd_scrub_heredocs "cat <<EOF > bash-notes.md
+gh pr merge 1
+EOF")"
+
+check "<<- ends at a tab-indented delimiter" \
+  "cat <<-EOF
+gh pr merge 1" \
+  "$(gh_cmd_scrub_heredocs "$(printf 'cat <<-EOF\n\tbody\n\tEOF\ngh pr merge 1')")"
+
 # --- gh_cmd_strip_literals ------------------------------------------------------
 check "a single-quoted span is blanked" \
   "grep -nE '' README.md" \
@@ -82,6 +121,25 @@ gh pr list' \
 gh pr create is gated"
 gh pr list')"
 
+check "an apostrophe inside double quotes does not open a single-quoted span" \
+  'echo ""; gh pr view 5; echo ""' \
+  "$(gh_cmd_strip_literals 'echo "don'"'"'t"; gh pr view 5; echo "it'"'"'s"')"
+
+check "an escaped quote opens no span" \
+  "echo \\'; gh pr view 5; echo \\'" \
+  "$(gh_cmd_strip_literals "echo \\'; gh pr view 5; echo \\'")"
+
+check "a comment is blanked, so its apostrophe opens no span" \
+  '
+gh pr view 5' \
+  "$(gh_cmd_strip_literals "# it's
+gh pr view 5
+# that's all")"
+
+check "a # inside a word is not a comment" \
+  'echo a#b; gh pr view 5' \
+  "$(gh_cmd_strip_literals 'echo a#b; gh pr view 5')"
+
 check "a heredoc body is removed before quotes are blanked" \
   "cat >f <<''" \
   "$(gh_cmd_strip_literals "cat >f <<'EOF'
@@ -98,6 +156,8 @@ check "a single-quoted path" "/repo/a" "$(gh_cmd_cd_target "cd '/repo/a' && gh p
 check "extra spaces around the path" "/repo/a" "$(gh_cmd_cd_target 'cd   /repo/a   && gh pr create')"
 check "a path with an unexpanded variable resolves to nothing" "" "$(gh_cmd_cd_target 'cd "$ROOT/a" && gh pr create')"
 check "no leading cd resolves to nothing" "" "$(gh_cmd_cd_target 'gh pr create && cd /repo/a')"
+check "a tab after cd" "/repo/a" "$(gh_cmd_cd_target "$(printf 'cd\t/repo/a && gh pr create')")"
+check "a word starting with cd is not cd" "" "$(gh_cmd_cd_target 'cdx /repo/a && gh pr create')"
 
 # --- gh_cmd_body_files ----------------------------------------------------------
 check "--body-file with a bare path" "b.md" "$(gh_cmd_body_files 'gh pr create --body-file b.md --base main')"
@@ -110,7 +170,13 @@ check "--field with the whole pair quoted" "b.md" "$(gh_cmd_body_files 'gh api r
 check "-F with only the path quoted" "my body.md" "$(gh_cmd_body_files 'gh api repos/o/r/pulls/1 -F body=@"my body.md"')"
 check "two body files give two lines" "a.md
 b.md" "$(gh_cmd_body_files 'gh pr comment 1 --body-file a.md; gh pr comment 2 --body-file b.md')"
-check "another field holding body=@ in its name is not a body file" "" "$(gh_cmd_body_files 'gh api x -F somebody=@b.md')"
+check "another field holding body=@ in its name is not read as that file" "somebody=@b.md" "$(gh_cmd_body_files 'gh api x -F somebody=@b.md')"
+check "-F <path>, gh's short --body-file" "b.md" "$(gh_cmd_body_files 'gh pr create --title t -F b.md')"
+check "-F with a quoted path" "my body.md" "$(gh_cmd_body_files 'gh pr comment 4 -F "my body.md"')"
+check "--field <path> as the old gate read it" "b.md" "$(gh_cmd_body_files 'gh api x --field b.md')"
+check "--notes-file, the release body" "n.md" "$(gh_cmd_body_files 'gh release create v1 --notes-file n.md')"
+check "--notes-file= form" "n.md" "$(gh_cmd_body_files 'gh release create v1 --notes-file=n.md')"
+check "a flag after -F is not a path" "" "$(gh_cmd_body_files 'gh pr create -F --fill')"
 check "a command with no body file gives nothing" "" "$(gh_cmd_body_files 'gh pr view 1 --json body')"
 
 echo ""

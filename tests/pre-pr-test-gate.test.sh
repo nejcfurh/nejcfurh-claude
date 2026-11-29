@@ -136,6 +136,7 @@ else
 fi
 
 run_case "leading cd target's tests run from elsewhere (blocked)" 2 "$neutral" "cd $failrepo && gh pr create --fill"
+run_case "a tab after cd still names the target (blocked)" 2 "$neutral" "$(printf 'cd\t%s && gh pr create --fill' "$failrepo")"
 
 git -C "$failrepo" rev-parse HEAD > "$failrepo/.git/verify-done-ok"
 run_case "leading cd target's fresh marker trusted from elsewhere" 0 "$neutral" "cd $failrepo && gh pr create --fill"

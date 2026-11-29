@@ -9,7 +9,8 @@
 #
 # Port state is injected via BUILD_GATE_DEV_PORTS so the suite never depends on
 # whatever happens to be listening on the machine running it: "fires" cases point
-# at a real listener this test opens, "quiet" cases point at a closed port.
+# at a real listener this test opens (or a stubbed lsof where none can open),
+# "quiet" cases point at a closed port.
 #
 # Exit code is always 0: the fix is to stop the server or redirect the build, not
 # to refuse to run it.
@@ -39,8 +40,7 @@ is_context() {
 CLOSED_PORT=59137
 
 # Open a real listener so the "fires" path exercises the actual lsof probe
-# rather than a stubbed one. Without python3 the fires cases are skipped rather
-# than silently passing.
+# rather than a stubbed one. Without one, the stub below stands in.
 LISTENER_PID=""
 OPEN_PORT=""
 if command -v python3 >/dev/null 2>&1 && command -v lsof >/dev/null 2>&1; then
@@ -67,16 +67,26 @@ time.sleep(120)
   case "$OPEN_PORT" in '' | *[!0-9]*) OPEN_PORT="" ;; esac
 fi
 
+# No listener (a sandbox that denies bind, or no python3): stand in for lsof
+# instead of skipping. Skipped fires cases left only quiet cases, and those pass
+# against an empty hook. The stub reports one port as listening and every other
+# port as closed, so the gate's own logic still decides. The real probe runs
+# wherever a listener opens, which includes CI.
+if [ -z "$OPEN_PORT" ]; then
+  OPEN_PORT=59138
+  STUB_BIN=$(mktemp -d "${TMPDIR:-/tmp}/hooktest-lsof.XXXXXX") || exit 1
+  printf '#!/bin/sh\nfor a; do [ "$a" = "-iTCP:%s" ] && exit 0; done\nexit 1\n' "$OPEN_PORT" >"$STUB_BIN/lsof"
+  chmod +x "$STUB_BIN/lsof"
+  PATH="$STUB_BIN:$PATH"
+  echo "NOTE: no real listener here; lsof is stubbed to report port $OPEN_PORT as listening"
+fi
+
 cleanup() { [ -n "$LISTENER_PID" ] && kill "$LISTENER_PID" 2>/dev/null; }
 trap cleanup EXIT
 
 # fires <name> <command> — expects advisory output AND exit 0
 fires() {
   local name="$1" command="$2" out rc
-  if [ -z "$OPEN_PORT" ]; then
-    echo "SKIP: fires — $name (no python3/lsof to open a listener)"
-    return
-  fi
   out=$(jq -n --arg cmd "$command" '{tool_input:{command:$cmd}}' |
     BUILD_GATE_DEV_PORTS="$OPEN_PORT" bash "$SUT" 2>/dev/null)
   rc=$?

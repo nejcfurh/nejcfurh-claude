@@ -49,8 +49,10 @@ printf '%s' "$cmd" | grep -Eq '\|[[:space:]]*(tail|head|grep|wc|sed -n|awk)' || 
 
 # Left side must be a command whose exit status is the point of running it. The
 # name has to be a whole word: `make_fixture | sed` and `remake | head` are not make.
+# Real variants are named: cmake, gmake and bmake, eslint_d, pg_dumpall, the
+# run-script and install-test aliases, and a version suffix (`psql14`, `pytest-3`).
 printf '%s' "$cmd" | grep -Eq \
-  '(^|[^A-Za-z0-9_-])(npm (run|ci|install|test)|npx (tsc|vitest|playwright|dbmate)|yarn (run|test)|pnpm (run|test)|vitest|jest|tsc|eslint|oxlint|oxfmt|playwright test|pytest|cargo (build|test)|go (build|test)|make|psql|pg_dump|pg_restore|dbmate|alembic|prisma migrate)([^A-Za-z0-9_-]|$)' \
+  '(^|[^A-Za-z0-9_-])(npm (run(-script)?|ci|install(-test)?|test)|npx (tsc|vitest|playwright|dbmate)|yarn (run|test)|pnpm (run(-script)?|test)|vitest|jest|tsc|eslint(_d)?|oxlint|oxfmt|playwright test|pytest|cargo (build|test)|go (build|test)|[cgb]?make|psql|pg_dump(all)?|pg_restore|dbmate|alembic|prisma migrate)(-?[0-9]+(\.[0-9]+)*)?([^A-Za-z0-9_-]|$)' \
   || exit 0
 
 # shellcheck source=hooks/hook-output-lib.sh

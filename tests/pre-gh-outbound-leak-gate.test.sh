@@ -74,6 +74,18 @@ run_case "a quoted body file path holding a space is scanned" 2 \
 run_case "a quoted -F body=@file is scanned" 2 \
   'gh api --method PATCH repos/o/r/pulls/1 -F "body=@body-ticket.md"'
 
+run_case "-F <file>, the short --body-file, is scanned" 2 \
+  'gh pr create --base main --title "rules: x" -F body-ticket.md'
+
+run_case "-F <file> on a comment is scanned" 2 \
+  'gh pr comment 4 -F body-ticket.md'
+
+run_case "release notes from -F <file> are scanned" 2 \
+  'gh release create v1 -F body-ticket.md'
+
+run_case "release notes from --notes-file are scanned" 2 \
+  'gh release create v1 --notes-file body-ticket.md'
+
 # A quoted string may be executed, so the trigger reads quoted spans too. Blanking
 # them to silence `grep 'gh pr comment …'` let every form below publish unscanned.
 run_case "a publish wrapped in bash -c is scanned" 2 \

@@ -222,7 +222,12 @@ words "--push-option loses its value"          'origin main'            '--push-
 words "--repo, --receive-pack, --exec too"     'main'                   '--repo origin --receive-pack x --exec y main'
 words "a flag without a value stays"           '--force origin main'    '--force origin main'
 words "an option=value word stays whole"       '--push-option=x origin' '--push-option=x origin'
+# From a directory holding a match, so an expanded glob would show.
+glob_dir=$(mktemp -d "${TMPDIR:-/tmp}/push-words-glob.XXXXXX") || exit 1
+mkdir -p "$glob_dir/+refs" && : >"$glob_dir/+refs/x"
+cd "$glob_dir" || exit 1
 words "a glob refspec is not expanded"         'origin +refs/*'         'origin +refs/*'
+cd - >/dev/null || exit 1
 words "no arguments give no words"             ''                       ''
 
 echo ""

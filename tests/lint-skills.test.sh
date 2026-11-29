@@ -48,6 +48,18 @@ expect "missing sibling reference fails" 1 "references ./checklist.md"
 touch skills/refs/checklist.md
 expect "existing sibling reference passes" 0 ""
 
+skill pinned 'Run `git diff main...HEAD` for the branch.'
+expect "a diff pinned to main fails" 1 "diffs against a hardcoded base branch"
+
+skill pinned2 'Run `git log origin/develop..HEAD`.'
+expect "a log pinned to origin/develop fails" 1 "diffs against a hardcoded base branch"
+
+skill based 'Run `git diff origin/<base>...HEAD`; `git diff HEAD` for uncommitted work.'
+expect "a named base passes" 0 ""
+
+skill branchy 'Compare `feature/main...HEAD` and `domain..HEAD`.'
+expect "a branch merely ending in main passes" 0 ""
+
 skill refs 'Follow `../other/SKILL.md`.'
 expect "missing parent-relative reference fails" 1 "references ../other/SKILL.md"
 
