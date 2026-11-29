@@ -121,13 +121,18 @@ EOF
   ok "plugin marketplace wiring checked"
 fi
 
-echo "== skill frontmatter"
-for f in "$REPO"/skills/*/SKILL.md; do
-  rel="${f#"$REPO"/}"
-  head -20 "$f" | grep -q '^name:' || err "$rel missing 'name:' frontmatter"
-  head -20 "$f" | grep -q '^description:' || err "$rel missing 'description:' frontmatter"
-done
-ok "skills checked"
+echo "== skills"
+skill_out=$(bash "$REPO/scripts/lint-skills.sh" "$REPO/skills")
+skill_rc=$?
+while IFS= read -r line; do
+  case "$line" in
+    FAIL:*) err "${line#FAIL: }" ;;
+    ?*) echo "$line" ;;
+  esac
+done <<EOF
+$skill_out
+EOF
+[ "$skill_rc" -eq 0 ] && ok "skills checked"
 
 echo "== agent frontmatter"
 for f in "$REPO"/agents/*.md; do
