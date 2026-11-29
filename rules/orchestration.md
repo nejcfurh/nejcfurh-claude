@@ -4,7 +4,7 @@
 
 ## The primitives, by shape of work
 
-- **Subagent (Agent tool)** — one deep delegate with its own context, for substantial single-domain work (a focused refactor, a specialist review), run sequentially.
+- **Subagent (Agent tool)** — one deep delegate carrying its own context. Substantial single-domain work: a focused refactor, a specialist review. One head, sequential.
 - **`/loop`, `/goal`** — the *same* task repeated over time or until a stop condition. Temporal, not parallel (Loops, CLAUDE.md).
 - **Workflow** — one *wide* fan-out within a turn: subagents run by a plain-JS script whose control flow costs zero model tokens. Nodes think; edges carry data.
 
