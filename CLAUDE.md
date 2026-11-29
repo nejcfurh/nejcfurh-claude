@@ -22,6 +22,7 @@ Model per phase: steps 1–2 run on Fable 5.2, steps 3–4 on Opus 5.5. Route su
 ## Loops
 
 - For tasks with a verifiable finish line, prefer `/goal` with deterministic stop criteria and a turn cap — e.g. `/goal all /verify-done checks pass, stop after 5 tries`. For recurring external checks (PR reviews arriving, CI runs), use `/loop <interval> <prompt>` instead of polling manually or building custom watchers.
+- A child session does not use `/loop` to wait on CI. The Monitor and PR-monitor rule in `rules/orchestration.md` (Orchestrator sessions) governs that wait.
 - Every loop declares its budgets up front: max attempts (default 5), zero new dependencies, zero scope expansion.
 - Loops only get machine-checkable work — lint fixes, dependency bumps, CI triage, flaky-test reproduction. Never auth, payments, architecture, or anything where "done" is a judgment call.
 - Setting one up, or deciding whether to: `/loop-discipline` carries the pre-flight checklist, the escalation triggers, and the state-file requirement.
