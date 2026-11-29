@@ -38,6 +38,11 @@
 - [ ] The diff matches the PR's stated intent — everything in it belongs to it.
 - [ ] No drive-by refactors, dependency bumps, or formatting churn hiding among real changes.
 
+## Project conventions and docs
+
+- [ ] The change follows the conventions in the repo's `CLAUDE.md` and `REVIEW.md`; cite the line it breaks.
+- [ ] The change does not make `CLAUDE.md`, `REVIEW.md`, a README or other docs false (a renamed command, a moved path, changed behaviour). Docs must not lie, and config must not misroute.
+
 ## Readability
 
 - [ ] Names say what things are; no misleading or vestigial names left from earlier drafts.

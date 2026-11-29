@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Full pre-release gate before merging or releasing, run in order — /verify-done, rebase onto the target branch, a security-checklist pass over the diff, an independent fresh-context check of the diff, stale-doc and version updates, then opens the PR. Invoke when the user says "ship", "release", or "ready to merge". Use /pr to only open a pull request, /commit to only commit and push, /verify-done to only run the checks; ship is the superset, stops at the first failing step, and never merges — it hands back the PR URL.
+description: Full pre-release gate before merging or releasing, run in order — /verify-done, rebase onto the target branch, a `/security-review` pass and a dependency audit, an independent fresh-context check of the diff, stale-doc and version updates, then opens the PR. Invoke when the user says "ship", "release", or "ready to merge". Use /pr to only open a pull request, /commit to only commit and push, /verify-done to only run the checks; ship is the superset, stops at the first failing step, and never merges — it hands back the PR URL.
 ---
 
 Ship: $ARGUMENTS
@@ -19,7 +19,9 @@ Run `/verify-done`. Proceed only on READY — a READY TO COMMIT verdict means co
 
 ## 3. Security pass
 
-Review the full diff against `./security-checklist.md` (in this skill's directory). For changes touching auth, sessions, payments, file uploads, user input handling, or crypto, offer to spawn the `cybersecurity-expert` subagent for a deeper review.
+Run the built-in `/security-review` skill on the branch (invoke it with the Skill tool). Triage every finding it reports: fix it, or put it in the PR body with the reason it is not a defect. Re-run `/verify-done` if you changed code. For changes touching auth, sessions, payments, file uploads, user input handling, or crypto, offer to spawn the `cybersecurity-expert` subagent for a deeper review.
+
+**Dependency audit.** If the diff changes a package manifest or lockfile (`git diff --name-only <target>...HEAD`), run the project's audit with the package manager its lockfile names: `npm audit`, `yarn npm audit` (Yarn 2+) or `yarn audit` (Yarn 1), `pnpm audit`, `bun audit`; for other ecosystems, the tool the project already uses (`pip-audit`, `cargo audit`, `govulncheck`). Do not install an audit tool the project lacks; say in the PR body that the audit was skipped and why. A high or critical advisory in a package this diff added or upgraded stops the ship until it is fixed or the user accepts it. Advisories in packages the diff did not touch are pre-existing: list them in the PR body, do not block on them.
 
 ## 4. Independent check
 

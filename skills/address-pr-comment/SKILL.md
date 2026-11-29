@@ -107,6 +107,16 @@ Bot findings in severity order (blockers first), then human change requests:
 - If a finding is **wrong** or out of scope, don't "fix" it — note it and skip it.
 - A human **question / discussion comment** that asks for no change: surface it
   to the user (so they can reply) rather than inventing a code change for it.
+- **Fix the class, not the line.** Before fixing a finding, grep the PR's diff
+  for the same pattern and fix every instance in this round. One fix per
+  review round is how an agent author and an agent reviewer cycle for hours.
+- A finding marked **pre-existing** (code this PR did not introduce) is not
+  this PR's debt: skip it unless the fix is one line in a file the PR already
+  touches, and say which.
+- **Converge.** Count the prior rounds of fixes on this PR (your earlier
+  `address review` commits). If this is the **third** round and the same area
+  still draws BLOCKER or ISSUE findings, stop fixing lines: report to the user
+  that the approach needs a rethink, and name what keeps failing.
 - Stay strictly in scope for this PR. Honor the project's CLAUDE.md rules
   (logging conventions, comment policy, commit-message format, hooks that
   already run lint/format).
@@ -138,6 +148,16 @@ git commit -m "fix(<ticket-or-area>): address review — <e.g. fix X (bot), guar
 git push
 ```
 
-Then report per finding — **fixed / skipped (why)**, split into **bot** vs
-**human reviewer** — whether failing CI checks were fixed, any human questions
-left for the user to answer, and the commit SHA.
+Then report per finding, split into **bot** vs **human reviewer**, with one
+outcome each:
+
+- **fixed**
+- **rejected** — the finding is wrong (say why)
+- **intentional** — the code is right as written (say why)
+- **not worth it** — real but not worth a change here (say why)
+- **pre-existing** — not introduced by this PR
+
+Also report whether failing CI checks were fixed, any human questions left for
+the user to answer, and the commit SHA. If the same finding class keeps
+recurring across PRs, say where to fix it at the source: a lint rule, a
+`CLAUDE.md` or `REVIEW.md` line, or the review skill.
