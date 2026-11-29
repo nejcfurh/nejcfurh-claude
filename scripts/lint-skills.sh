@@ -53,6 +53,12 @@ EOF
     fail "$rel puts an argument placeholder inside a !\`command\` injection (shell injection): pass arguments in the prompt body and let the agent run the command"
   fi
 
+  # A range pinned to one branch name diffs the wrong commits in a repo whose
+  # base is another branch, and on every stacked branch.
+  if grep -qE '(^|[^A-Za-z0-9_./-])(origin/)?(main|master|develop)\.\.\.?(HEAD|@)' "$f"; then
+    fail "$rel diffs against a hardcoded base branch: name the base, from the PR or scripts/detect-parent-branch.sh"
+  fi
+
   if [ "${LINT_SKILL_ADVISORY:-0}" = 1 ] \
     && grep -qE '```(bash|sh)|`(git|gh) ' "$f" \
     && ! grep -qiE '^#+ .*(recover|fail|error|troubleshoot)' "$f"; then
