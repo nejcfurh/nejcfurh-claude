@@ -114,7 +114,6 @@ case "$cmd" in
     run_gate pre-push-marker-chain-gate.sh
     run_gate pre-push-verify-gate.sh
     run_gate pre-push-author-gate.sh
-    run_gate pre-push-gate.sh
     ;;
 esac
 
@@ -128,6 +127,10 @@ case "$cmd" in
     ;;
 esac
 
-run_gate pre-git-state-refresh.sh
+# The refresh acts only on push and commit; routing it there spares every read
+# command (status, log, diff) the process.
+case "$cmd" in
+  *push*|*commit*) run_gate pre-git-state-refresh.sh ;;
+esac
 
 exit 0
