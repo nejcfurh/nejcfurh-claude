@@ -82,7 +82,7 @@ Topology mechanics (barriers, worktree isolation, output schemas, the verify and
 
 The subagent/node `model` enum is `fable | opus | sonnet | haiku`: a tier, not a context variant. A 1M-context variant is a `/model` choice; through `start_session` it is untested.
 
-**Per call, effort is a narrower surface than model.** `opts.effort` (`low | medium | high | xhigh | max`) exists on Workflow nodes; omit it to inherit the session effort. The **Agent tool has no `effort` parameter** — writing one into an Agent call does nothing, so a subagent that should be cheap gets a cheaper `model` instead. A subagent or skill *definition* can pin `effort:` in its frontmatter, but that fixes it for every call, which is why the definitions in `agents/` leave it out, as they leave out `model:`. Session effort is the user's to set, same as session model.
+**Per call, effort is a narrower surface than model.** `opts.effort` (`low | medium | high | xhigh | max`) exists on Workflow nodes; omit it to inherit the session effort. The **Agent tool takes `effort` too** (seen in its schema on 2.1.322, not exercised), and its own description reserves it for an explicit ask by the user or these instructions — so a subagent that should be cheap still gets a cheaper `model` first. A subagent or skill *definition* can pin `effort:` in its frontmatter, but that fixes it for every call, which is why the definitions in `agents/` leave it out, as they leave out `model:`. Session effort is the user's to set, same as session model.
 
 ## Saved workflows
 

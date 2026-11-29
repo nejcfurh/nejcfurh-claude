@@ -53,6 +53,8 @@ If the project versions its releases (version field, changelog, release tags), b
 
 ## 7. Open the PR
 
-Use `gh pr create` against the target branch. Body: a bulleted summary of what changed and why, test notes, and the repo's PR template if `.github/PULL_REQUEST_TEMPLATE.md` exists.
+If any step after step 1 changed the tree (a rebase, a fix, a doc or version edit), the READY marker from step 1 is gone and the push gate will block: run `/verify-done` again first.
+
+Then open the PR with the `pr` skill against the target branch. It runs the pre-flight, resolves the base and writes the body. Add to the body whatever steps 3 and 4 told you to record there.
 
 **Never merge.** Present the PR URL; the user merges.

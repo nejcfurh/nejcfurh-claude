@@ -149,7 +149,7 @@ Enforce React 18 and Next.js 14 best practices specific to this project.
 
 - **Hooks rules**: Conditional hook calls, hooks inside loops, hooks in non-component/non-hook functions
 - **Rendering**: Using `&&` for conditional rendering instead of ternaries (project standard: ALWAYS use ternary operators)
-- **Component structure**: Non-arrow-function components (project standard). A missing default export is only a finding where the framework requires one (Next.js `page`/`layout`/`error`/`route`); elsewhere named exports are correct — `rules/typescript.md` prefers them, and it is always loaded
+- **Component structure**: Non-arrow-function components (project standard). A missing default export is only a finding where the framework requires one (Next.js `page`/`layout`/`error`/`route`); elsewhere named exports are correct — `rules/typescript.md` prefers them
 - **Server/Client boundary**: Using `useState`/`useEffect` in Server Components without `"use client"`, passing non-serializable props from Server to Client Components
 - **Performance**: Missing `key` prop in lists, creating objects/arrays in render without `useMemo`, defining components inside other components, unnecessary re-renders from inline function props
 - **State management**: Local state that should be in Zustand store, prop drilling more than 2 levels deep
@@ -280,8 +280,8 @@ This replaces Category 9 when the React Native profile is active.
 - **Branding**: user-facing strings follow the project's brand spelling and capitalization rules.
 - **`eslint-disable`** without clear justification.
 - **Adding dependencies** when an existing one already covers it (e.g. another date library when `date-fns` is already in use; another animation lib when `react-native-reanimated` + `moti` exist).
-- **Code style**: project Prettier config uses **semicolons, single quotes, JSX single quotes, 4-space indentation, 100-char print width, `arrowParens: "avoid"`**. This is the OPPOSITE of the web profile -- do not apply web style rules in this profile.
-- **Commit messages** (only flag if reviewing the commit itself, not normal file findings): conventional-commits format, single-line subject, max 100 characters, no body. CI parsing breaks on multi-line commits.
+- **Code style**: read the project's own Prettier config and review against it. A React Native project often differs from the web profile (indentation, quotes, print width) -- do not apply web style rules in this profile.
+- **Commit messages** (only flag if reviewing the commit itself, not normal file findings): conventional-commits format, plus the project's own commit lint where it has one (subject length, whether a body is allowed).
 
 ---
 

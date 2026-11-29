@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Commit outstanding work and open a GitHub pull request with an auto-detected base branch (stacked-PR aware). Invoke when the user says "open a PR", "create a pull request", or "PR this". For the full pre-release gate use ship instead.
+description: Commit outstanding work and open a GitHub pull request with an auto-detected base branch (stacked-PR aware). Invoke when the user says "open a PR", "create a pull request", or "PR this". For the full pre-release gate use release-gate instead.
 ---
 
 Open a pull request: $ARGUMENTS
