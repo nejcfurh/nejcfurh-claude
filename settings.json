@@ -7,30 +7,7 @@
     "commit": "",
     "pr": ""
   },
-  "skillOverrides": {
-    "emil-animations": "name-only",
-    "emil-ask-lapse": "name-only",
-    "emil-color": "name-only",
-    "emil-component-design": "name-only",
-    "emil-design-system-docs": "name-only",
-    "emil-design-vocabulary": "name-only",
-    "emil-engineering-vocabulary": "name-only",
-    "emil-forms-and-inputs": "name-only",
-    "emil-interaction-details": "name-only",
-    "emil-mobile-native": "name-only",
-    "emil-package-my-work": "name-only",
-    "emil-performance": "name-only",
-    "emil-prep-for-prod": "name-only",
-    "emil-prototype": "name-only",
-    "emil-surfaces": "name-only",
-    "emil-touch-and-accessibility": "name-only",
-    "emil-typography": "name-only",
-    "emil-ui-polish": "name-only",
-    "emil-ui-review": "name-only",
-    "emil-unslop-design": "name-only",
-    "emil-unslop-writing": "name-only",
-    "emil-writing-skills": "name-only"
-  },
+  "skillListingBudgetFraction": 0.1,
   "permissions": {
     "allow": [
       "Bash(awk *)",
