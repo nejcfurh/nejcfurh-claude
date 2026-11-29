@@ -9,3 +9,5 @@ skills/.trash/
 # Type contracts the plugin engine writes into a plugin folder when it loads
 # it; regenerated per build, never committed.
 plugins/*/.claude-plugin/types/
+# claude plugin eval output; the published report holds the run.
+skills/*/evals/results/

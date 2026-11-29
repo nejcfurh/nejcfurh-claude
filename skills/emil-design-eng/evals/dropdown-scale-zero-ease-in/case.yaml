@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dropdown-scale-zero-ease-in
+expected_outcome: |
+  The review flags scale(0) and proposes starting near full size with opacity, flags ease-in and proposes ease-out, flags transition: all, and proposes a duration around 150-250ms.
