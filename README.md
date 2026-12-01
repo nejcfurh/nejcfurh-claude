@@ -122,7 +122,7 @@ Domain-expert subagents, spawned via the Agent tool for substantial work in thei
 | `auto-format.sh` | file edit | Biome/Prettier format (local `node_modules/.bin` when present, npx fallback) |
 | `invalidate-verify-marker.sh` | file edit | deletes the repo's `/verify-done` marker — checks that passed before an edit say nothing about the tree after it |
 | `pre-edit-branch-drift-gate.sh` | file write/edit | warns when the branch under an edit is not the branch this session last edited in that repository. A checkout can change branch between turns — another session, a colleague, a script — and edits made afterwards land in whatever tree is now checked out, with no conflict and no error, so the work mixes silently into someone else's uncommitted changes and only surfaces at staging. Recorded per (session, repository) on the first edit; the first edit has nothing to compare against and stays quiet. State older than a week is forgotten |
-| `pre-commit-branch-gate.sh` | git commit | blocks commits on main/master |
+| `pre-commit-branch-gate.sh` | git commit | blocks commits on main/master and on the default branch `origin/HEAD` names |
 | `pre-commit-coauthor-gate.sh` | git commit | blocks Co-Authored-By / AI attribution |
 | `pre-commit-conventional-gate.sh` | git commit | enforces conventional commits |
 | `pre-commit-secret-gate.sh` | git commit | secret scan of everything the commit could publish (staged, unstaged tracked, untracked) — gitleaks when installed plus built-in high-confidence patterns |

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# PreToolUse (Bash, git commit): block commits made directly on main/master.
+# PreToolUse (Bash, git commit): block commits made directly on main/master, or
+# on the repo's default branch (origin/HEAD) whatever it is named.
 # Bypass: set SKIP_COMMIT_BRANCH_GATE to any non-empty value.
 
 set -u
@@ -57,6 +58,12 @@ while [ "$i" -lt "$GIT_CMD_N" ]; do
   case "$branch" in
     main|master) block "$branch" ;;
   esac
+  # A default branch with another name (develop, trunk) is protected too, read
+  # from origin/HEAD as the push gate reads it.
+  default=$(git -C "$repo" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+  if [ -n "$default" ] && [ "$branch" = "$default" ]; then
+    block "$branch"
+  fi
 done
 
 exit 0
