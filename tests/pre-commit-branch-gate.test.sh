@@ -164,6 +164,26 @@ run_case "cd after another command still resolves" 0 "$main_repo" \
 run_case "cd scoped to its subshell, later commit still gated" 2 "$main_repo" \
   "(cd $feat_repo && git status); git commit -m \"feat: x\""
 
+# A default branch named neither main nor master is read from origin/HEAD.
+dev_repo=$(make_repo develop)
+(cd "$dev_repo" && git update-ref refs/remotes/origin/develop HEAD \
+  && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop)
+run_case "commit on a develop default blocked" 2 "$dev_repo" \
+  'git commit -m "feat: x"'
+
+run_case "checkout develop default then commit blocked" 2 "$feat_repo" \
+  "cd $dev_repo && git checkout develop && git commit -m \"feat: x\""
+
+run_case "checkout -b feature in a develop-default repo allowed" 0 "$dev_repo" \
+  'git checkout -b feat/new-thing && git commit -m "feat: x"'
+
+# A develop branch that is not the default stays an ordinary branch.
+nondefault_repo=$(make_repo develop)
+(cd "$nondefault_repo" && git update-ref refs/remotes/origin/main HEAD \
+  && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main)
+run_case "commit on a non-default develop allowed" 0 "$nondefault_repo" \
+  'git commit -m "feat: x"'
+
 # Bypass env var must allow anything through.
 jq -n --arg cmd 'git commit -m "x"' '{tool_input:{command:$cmd}}' \
   | (cd "$main_repo" && SKIP_COMMIT_BRANCH_GATE=1 bash "$SUT") >/dev/null 2>&1
@@ -175,7 +195,7 @@ else
   fail=$((fail + 1))
 fi
 
-rm -rf "$main_repo" "$master_repo" "$feat_repo"
+rm -rf "$main_repo" "$master_repo" "$feat_repo" "$dev_repo" "$nondefault_repo"
 
 echo ""
 echo "$pass passed, $fail failed"

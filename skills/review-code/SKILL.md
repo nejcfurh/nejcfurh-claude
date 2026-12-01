@@ -172,6 +172,19 @@ Enforce React 18 and Next.js 14 best practices specific to this project.
 - **Magic values**: Hardcoded numbers or strings that should be named constants
 - **Dead code**: Commented-out code, unreachable code paths, unused exports
 
+**Smell baseline** (Fowler, *Refactoring* ch. 3). Each one is a judgement call: report it as INFO with the hunk quoted and the word "possible" ("possible Feature Envy"), never as a violation. A documented project standard that endorses the pattern wins, and anything a linter already enforces is skipped. Naming and duplication are covered above.
+
+- **Feature Envy**: a function that uses another module's data more than its own. Move it to that data.
+- **Data Clumps**: the same few fields or parameters travel together across the diff. Bundle them into one type.
+- **Primitive Obsession**: a raw string or number stands for a domain concept (an ID, a currency, a status). Give it its own type.
+- **Repeated Switches**: the same switch or if-chain on the same value appears in more than one place. Share one map, or use polymorphism.
+- **Shotgun Surgery**: one logical change forces small edits across many files. Gather what changes together.
+- **Divergent Change**: one file is edited for several unrelated reasons. Split it by reason.
+- **Speculative Generality**: parameters, hooks or abstractions no current caller needs. Inline them until a need appears.
+- **Message Chains**: a caller walks `a.b().c().d()` and depends on that whole path. Hide the walk behind one call.
+- **Middle Man**: a function or class that only forwards to another. Call the target directly.
+- **Refused Bequest**: a subclass or implementer that ignores most of what it inherits. Use composition.
+
 ---
 
 ### Category 6: Error Handling
