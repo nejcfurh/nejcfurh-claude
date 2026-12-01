@@ -8,6 +8,9 @@
     "pr": ""
   },
   "skillListingBudgetFraction": 0.1,
+  "skillOverrides": {
+    "anthropic-skills:review-code": "off"
+  },
   "permissions": {
     "allow": [
       "Bash(awk *)",
