@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Grade the session's trajectory, not just its outcome, and encode what went wrong into the config so it can't recur. Invoke after a correction, a session that went sideways, or when the user says "retro", "what went wrong", or "make sure this doesn't happen again". `/retro gates` reads the gate-block history instead — which gates fire most and which never do; `/retro usage` reads skill-use and papercut history.
+description: Grade the session's trajectory, not just its outcome, and encode what went wrong into the config so it can't recur. Invoke after a correction, a session that went sideways, or when the user says "retro", "what went wrong", or "make sure this doesn't happen again". `/retro gates` reads the gate-block history instead — which gates fire most and which never do; `/retro usage` reads skill-use, papercut and revert history.
 ---
 
 Run a retrospective on: $ARGUMENTS (default: this session's work)
@@ -81,7 +81,7 @@ A session retro sees one session's blocks. This pass reads every block since the
 
 ## 6. Skill use and papercuts (`/retro usage`)
 
-Two more histories, both never pruned. `~/.claude/state/skill-use-history.tsv` has one `date<TAB>skill<TAB>source` line per skill run, written by `record-skill-use.sh` (`source` is `model` when Claude chose the skill, `user` when it was typed). `~/.claude/state/papercuts.tsv` has one `date<TAB>component<TAB>tried<TAB>expected<TAB>happened<TAB>fix` line per report from the `log-papercut` skill. Run it with the argument `usage`, about once a month.
+Two more histories, both never pruned. `~/.claude/state/skill-use-history.tsv` has one `date<TAB>skill<TAB>source` line per skill run, written by `record-skill-use.sh` (`source` is `model` when Claude chose the skill, `user` when it was typed). `~/.claude/state/papercuts.tsv` has one `date<TAB>component<TAB>tried<TAB>expected<TAB>happened<TAB>fix` line per report from the `log-papercut` skill, capability reports included. Run it with the argument `usage`, about once a month.
 
 1. **Tally.**
 
@@ -90,11 +90,18 @@ Two more histories, both never pruned. `~/.claude/state/skill-use-history.tsv` h
    head -1 "$u" | cut -f1
    cut -f2,3 "$u" | sort | uniq -c | sort -rn
    cut -f2 "$p" | sort | uniq -c | sort -rn
+   git log --since=30.days.ago --no-merges --oneline | wc -l
+   git log --since=30.days.ago --no-merges -i --grep='^revert' --oneline
+   git log --since=60.days.ago --until=30.days.ago --no-merges -i --grep='^revert' --oneline | wc -l
    ```
+
+   The last three give the revert rate in this repo: commits and reverts in the last 30 days, and reverts in the 30 days before. The pattern catches git's own `Revert "…"` and a conventional `revert:` or `revert(scope):`.
 
 2. **Find the skills that never run.** List `skills/*/` in this repo and mark each one absent from the history. As in §5, a short history cannot show that a skill is unused: give its start date.
 3. **Read it.**
    - **A skill with zero runs** over months is a candidate to retire or merge, never a deletion. Report it and let the user decide.
    - **A skill only ever typed, never chosen** may have a description that does not match how tasks are phrased. Propose a description edit.
    - **A component with several papercuts** is a fix to make: group the reports, find the root cause, and fix the tool, gate, skill or rule through §3 and §4. A papercut against a gate is a false-positive report; check it against that gate's tests before changing the gate.
-4. **Report** two tables — skill | model | user | reading, and component | papercuts | summary | fix.
+   - **A `model:<id>` component** is a capability report: a task that failed its check on that model. When the current model id differs from the logged one, list those reports as re-run candidates, each with its task and check. Re-running costs a session each: ask the user which to re-run, and never batch them unasked. Report each re-run as the check's result, not as "it can now do X".
+   - **A rising revert rate** means scope grew faster than the checks behind it. For each revert, name the check (test, gate, verification step) that would have caught the change, and add it through §3 and §4 before more scope. Under about five reverts a window, read the reverted commits, not the rate: that count is noise.
+4. **Report** three tables — skill | model | user | reading; component | papercuts | summary | fix; and window | commits | reverts | reading.
