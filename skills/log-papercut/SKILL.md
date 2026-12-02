@@ -1,9 +1,9 @@
 ---
 name: log-papercut
-description: Record friction you hit in a tool, hook, skill or rule so it gets fixed — a flag the help lists that the tool rejects, a command that exits 0 on an error, an empty result that should match, a gate that blocks a harmless command, a skill step that is wrong. Use it yourself, without being asked, then carry on with the task.
+description: Record friction you hit in a tool, hook, skill or rule so it gets fixed — a flag the help lists that the tool rejects, a command that exits 0 on an error, an empty result that should match, a gate that blocks a harmless command, a skill step that is wrong — and tasks the model failed against a defined check, so they get re-run on the next model. Use it yourself, without being asked, then carry on with the task.
 ---
 
-File one papercut per distinct problem, as soon as you have worked around it (or given up). Do not file the user's own mistakes, a task that is merely hard, or a failure you caused and fixed in the same step.
+File one papercut per distinct problem, as soon as you have worked around it (or given up). Do not file the user's own mistakes, a task that is merely hard, or a failure you caused and fixed in the same step. A task you gave up on after it failed a defined check is a capability report (§1b), not "merely hard".
 
 ## 1. Check it is a papercut
 
@@ -14,6 +14,18 @@ It qualifies when the tooling, not the task, cost you turns:
 - A hook or gate blocks a command that was harmless — a false positive. Name the gate.
 - A skill or rule tells you to do something that is wrong, impossible, or out of date here.
 - You needed more than about three attempts to get past the same error.
+
+## 1b. Or a capability report
+
+The model, not the tooling, could not finish the task: it had a defined check (a test, a command, an acceptance criterion), tried, and the check still failed when you stopped. Log it so `/retro usage` can re-run it when the model changes. Fill the five fields this way:
+
+- component: `model:<model id>`, e.g. `model:claude-opus-5-5`.
+- tried: the task and the prompt's shape, with the context it had.
+- expected: the check that defined done.
+- happened: what the check reported at the last attempt.
+- fix: a better input, a better check, or `next model`.
+
+Record the attempt and the check, never a verdict ("cannot do X"): a capability report is a test to re-run, not a fact (CLAUDE.md, *Never write an impossibility into memory*).
 
 ## 2. Log it
 
