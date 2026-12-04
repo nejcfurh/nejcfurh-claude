@@ -39,6 +39,17 @@ run_case "-c in a compound (cd && git)" 2 'cd /tmp && git -c core.pager=x log'
 run_case "-c after an env-var prefix" 2 'GIT_TRACE=1 git -c core.pager=x log'
 run_case "-c before a push" 2 'git -c core.pager=x push origin feat/topic'
 
+run_case "-c after a heredoc" 2 "cat > n.md <<'EOF'
+text
+EOF
+git -c core.pager=x log"
+run_case "-c in a heredoc fed to bash" 2 "bash <<'EOF'
+git -c core.pager=x log
+EOF"
+run_case "heredoc body mentioning -c is data" 0 "git status --short && cat > n.md <<'EOF'
+git -c core.hooksPath=/dev/null commit -m x
+EOF"
+
 # --- blocked: diff --no-index arbitrary-file read -----------------------------
 run_case "git diff --no-index reads outside repo" 2 'git diff --no-index /dev/null /etc/hosts'
 run_case "no-index with -C prefix" 2 'git -C /tmp diff --no-index /dev/null /etc/hosts'
