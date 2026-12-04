@@ -9,7 +9,21 @@
   },
   "skillListingBudgetFraction": 0.1,
   "skillOverrides": {
-    "anthropic-skills:review-code": "off"
+    "anthropic-skills:review-code": "off",
+    "animation-vocabulary": "off",
+    "emil-animations": "off",
+    "emil-ask-lapse": "off",
+    "emil-design-vocabulary": "off",
+    "emil-engineering-vocabulary": "off",
+    "emil-unslop-writing": "off",
+    "animate-expo": "user-invocable-only",
+    "ask-sonner": "user-invocable-only",
+    "break-ui": "user-invocable-only",
+    "emil-design-system-docs": "user-invocable-only",
+    "emil-package-my-work": "user-invocable-only",
+    "emil-prep-for-prod": "user-invocable-only",
+    "emil-writing-skills": "user-invocable-only",
+    "write-swift": "user-invocable-only"
   },
   "permissions": {
     "allow": [
