@@ -55,6 +55,55 @@ count "push is not commit"                 commit 0 'git push origin main'
 count "commit is not push"                 push   0 'git commit -m "feat: x"'
 count "filename containing push"           push   0 'cat hooks/pre-push-verify-gate.sh'
 
+# --- here-document bodies: data unless the shell runs them --------------------
+count "quoted heredoc body line is data"   checkout 0 "git status --short && cat > notes.md <<'EOF'
+Steps:
+git checkout -b feature-x
+EOF"
+count "unquoted heredoc body is data"      checkout 0 'cat > notes.md <<EOF
+git checkout -b feature-x
+EOF'
+count "<<- body ends at a tabbed delimiter" checkout 0 $'cat <<-EOF\n\tgit checkout -b x\n\tEOF\necho done'
+count "quoted delimiter holding a space"   checkout 0 "cat <<'END OF'
+git checkout -b x
+END OF"
+count "two heredocs on one line"           checkout 0 'cat <<A <<B
+git checkout -b x
+A
+git checkout -b y
+B'
+count "commit with a -F - heredoc message" commit   1 "git commit -F - <<'EOF'
+feat: x
+EOF"
+count "command after a heredoc is seen"    checkout 1 "cat > notes.md <<'EOF'
+text
+EOF
+git checkout -b feature-x"
+count "command after two heredocs is seen" push     1 'cat <<A <<B
+a
+A
+b
+B
+git push origin main'
+count "command on the opening line seen"   checkout 1 "cat > notes.md <<'EOF' && git checkout -b x
+body
+EOF"
+count "body fed to bash runs"              checkout 1 "bash <<'EOF'
+git checkout -b feature-x
+EOF"
+count "substitution in unquoted body runs" checkout 1 'cat > notes.md <<EOF
+branch: $(git checkout -b feature-x)
+EOF'
+count "here-string opens no body"          push     1 'cat <<<word
+git push origin main'
+count "arithmetic shift opens no body"     push     1 'echo $(( 1 << n ))
+git push origin main
+n'
+count "<< inside a comment opens no body"  push     1 '# cat <<EOF
+git push origin main
+EOF'
+count "\${#x} is not a comment"            push     1 'n=${#x}; git push origin main'
+
 # --- every invocation, not just the first ------------------------------------
 count "two pushes joined by &&"            push   2 'git push -u origin main && git push origin feature-a'
 count "two pushes on separate lines"       push   2 'git push origin feature-a

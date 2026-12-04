@@ -111,6 +111,22 @@ run_case "commit message mentioning checkout -b" 0 'git commit -m "docs: explain
 run_case "commit message mentioning branch -d" 0 'git commit -m "chore: stop running git branch -d by hand"'
 run_case "grep for a config write" 0 'git log --grep="git config --add"'
 run_case "non-git command containing the words" 0 'echo "git push -u origin main"'
+run_case "heredoc body mentioning checkout -b" 0 "git status --short && cat > notes.md <<'EOF'
+Steps:
+git checkout -b feature-x
+EOF"
+
+# --- blocked: a real write beside a heredoc ------------------------------------
+run_case "checkout -b after a heredoc" 2 "cat > notes.md <<'EOF'
+Steps:
+EOF
+git checkout -b feat/topic origin/main"
+run_case "checkout -b in an unquoted heredoc's substitution" 2 'cat > notes.md <<EOF
+branch: $(git checkout -b feat/topic origin/main)
+EOF'
+run_case "checkout -b in a heredoc fed to bash" 2 "bash <<'EOF'
+git checkout -b feat/topic origin/main
+EOF"
 
 # --- bypass -------------------------------------------------------------------
 SKIP_GIT_SANDBOX_CONFIG_GATE=1 run_case "SKIP env bypasses the gate" 0 'git checkout -b feat/topic origin/main'
