@@ -93,6 +93,24 @@ else
   echo "SKIP: worktree case (git worktree unavailable)"
 fi
 
+# --- fires: a tree path with spaces, edited through a file not yet created ----
+# Write creates files, so only the directory may exist; and the payload carries
+# the path and the session together, so a space in one must not leak into the other.
+spaced="$work/my repo"
+mkdir -p "$spaced"
+git -C "$spaced" init -q 2>/dev/null
+git -C "$spaced" config user.email t@example.com
+git -C "$spaced" config user.name t
+git -C "$spaced" checkout -q -b main 2>/dev/null
+git -C "$spaced" commit -q --allow-empty -m init 2>/dev/null
+out=$(edit s3 "$spaced/new file.ts"); check "spaced path, first edit" quiet "$out" $?
+git -C "$spaced" checkout -q -b moved 2>/dev/null
+out=$(edit s3 "$spaced/new file.ts"); check "spaced path, branch changed" fires "$out" $?
+case "$out" in
+  *"my repo"*) echo "PASS: names the spaced tree"; pass=$((pass + 1)) ;;
+  *) echo "FAIL: names the spaced tree (got: $out)"; fail=$((fail + 1)) ;;
+esac
+
 # --- quiet: outside a repository ---------------------------------------------
 mkdir -p "$work/plain"
 echo x > "$work/plain/a.ts"
@@ -103,6 +121,8 @@ out=$(printf 'not json' | bash "$SUT" 2>/dev/null); check "non-JSON payload" qui
 out=$(printf '' | bash "$SUT" 2>/dev/null); check "empty payload" quiet "$out" $?
 out=$(jq -n '{tool_input:{file_path:"/nope/a.ts"}}' | bash "$SUT" 2>/dev/null)
 check "payload without a session id" quiet "$out" $?
+out=$(jq -n '{session_id:"s1", tool_input:{}}' | bash "$SUT" 2>/dev/null)
+check "payload without a file path" quiet "$out" $?
 
 # --- quiet: the bypass --------------------------------------------------------
 git -C "$repo" checkout -q main 2>/dev/null
