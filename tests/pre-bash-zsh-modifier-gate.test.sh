@@ -148,6 +148,23 @@ quiet "path after colon" 'export PATH="$PWD:/usr/bin"'
 quiet "letter that is not a modifier" 'echo "$A:b"'
 quiet "single-quoted text is not expanded" "echo '\$REF:lib/x.ts'"
 quiet "no parameter at all" 'git fetch origin staging'
+quiet "quoted heredoc fed to bash" "bash <<'EOF'
+REF=main
+echo \"\$REF:lib/x.ts\"
+EOF"
+quiet "quoted <<- heredoc body" "$(printf 'cat > f.sh <<-"EOF"\n\techo "$REF:lib/x.ts"\n\tEOF')"
+
+# --- fires: a heredoc body or command zsh itself expands -------------------------
+fires "unquoted heredoc body is expanded" 'cat > f.md <<EOF
+ref: $REF:lib/x.ts
+EOF'
+fires "quoted heredoc fed to zsh" "zsh <<'EOF'
+echo \"\$REF:lib/x.ts\"
+EOF"
+fires "modifier after a quoted heredoc" "bash <<'EOF'
+echo ok
+EOF
+git show \"\$REF:lib/x.ts\""
 
 # --- quiet: not a zsh session -------------------------------------------------
 quiet "bash session" 'git show "$REF:lib/x.ts"' /bin/bash
