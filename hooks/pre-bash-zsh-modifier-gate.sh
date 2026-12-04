@@ -20,7 +20,8 @@
 #    applies it: ":l" lowercases, ":h" takes the head, ":a" makes the path
 #    absolute. So `git show "$REF:lib/x.ts"` silently becomes a different
 #    revision. Double quotes do not protect it. The fix is "${REF}:lib/x.ts".
-#    A heredoc fed to bash can still trip the warning; ignore it there.
+#    A quoted-delimiter heredoc body is not expanded, so it never trips the
+#    warning unless zsh reads it.
 #
 # Quoted text, escaped characters and here-document bodies are data, not words,
 # and never trip either check. Only speaks when the session shell is zsh.
@@ -199,8 +200,30 @@ case "$cmd" in
   *) exit 0 ;;
 esac
 
-# Drop single-quoted segments: zsh does not expand inside them.
-unquoted=$(printf '%s' "$cmd" | sed "s/'[^']*'//g")
+# Drop the body of a here-document whose delimiter is quoted: zsh passes it on
+# unexpanded, so no modifier applies, unless the reader is zsh itself (`zsh`,
+# `eval`, `source` on the opening line). An unquoted body stays: zsh expands it.
+# Then drop single-quoted segments: zsh does not expand inside them.
+unquoted=$(printf '%s\n' "$cmd" | awk '
+  inhd {
+    t = $0
+    if (dash) sub(/^\t+/, "", t)
+    if (t == term) inhd = 0
+    next
+  }
+  {
+    line = $0
+    gsub(/<<</, "   ", line)
+    if (match(line, /<<-?[ \t]*(\047[^\047]+\047|"[^"]+"|\\[A-Za-z_][A-Za-z0-9_]*)/)) {
+      term = substr(line, RSTART, RLENGTH)
+      dash = (term ~ /^<<-/)
+      sub(/^<<-?[ \t]*/, "", term)
+      gsub(/[\047"\\]/, "", term)
+      if (line !~ /(^|[^A-Za-z0-9_.\/-])(zsh|eval|source)([^A-Za-z0-9_.-]|$)/) inhd = 1
+    }
+    print
+  }
+' | sed "s/'[^']*'//g")
 
 match=$(printf '%s' "$unquoted" | grep -oE '\$([A-Za-z_][A-Za-z0-9_]*|[0-9]):[aAcehlPqQrstux]' | head -n1)
 [ -n "$match" ] || exit 0
