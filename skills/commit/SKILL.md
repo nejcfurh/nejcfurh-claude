@@ -7,9 +7,8 @@ Commit the current changes: $ARGUMENTS
 
 ## Pre-flight
 
-1. Never on `main`/`master` — the branch gate enforces this; if on it, create a feature branch first.
-2. `git status` — if nothing is staged, stage all modified and new files; if the user already staged specific files, commit only those.
-3. Read the full diff of what's being committed before writing any message.
+1. `git status` — if nothing is staged, stage all modified and new files; if the user already staged specific files, commit only those.
+2. Read the full diff of what's being committed before writing any message.
 
 ## One commit or several?
 
