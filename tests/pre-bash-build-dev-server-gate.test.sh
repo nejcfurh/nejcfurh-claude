@@ -35,10 +35,6 @@ is_context() {
     >/dev/null 2>&1
 }
 
-# A port nothing is on. Chosen high and fixed; the quiet cases only need the
-# gate's lsof probe to come back empty.
-CLOSED_PORT=59137
-
 # Open a real listener so the "fires" path exercises the actual lsof probe
 # rather than a stubbed one. Without one, the stub below stands in.
 LISTENER_PID=""
@@ -79,6 +75,23 @@ if [ -z "$OPEN_PORT" ]; then
   chmod +x "$STUB_BIN/lsof"
   PATH="$STUB_BIN:$PATH"
   echo "NOTE: no real listener here; lsof is stubbed to report port $OPEN_PORT as listening"
+fi
+
+# A port nothing is on, chosen at run time. A fixed port is not enough: any
+# high port sits in the OS ephemeral range, where an unrelated process can hold
+# it (one did, and both quiet build cases failed). Probe with the gate's own
+# lsof call so "closed" means what the gate will see.
+CLOSED_PORT=""
+for p in $(seq 59137 59236); do
+  [ "$p" = "$OPEN_PORT" ] && continue
+  if ! lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then
+    CLOSED_PORT=$p
+    break
+  fi
+done
+if [ -z "$CLOSED_PORT" ]; then
+  echo "HARNESS ERROR: every port in 59137-59236 has a listener; no closed port for the quiet cases" >&2
+  exit 1
 fi
 
 cleanup() { [ -n "$LISTENER_PID" ] && kill "$LISTENER_PID" 2>/dev/null; }
