@@ -97,6 +97,22 @@ run_case "commit message mentioning merge" 0 'git commit -m "chore: stop running
 run_case "grep for a pull" 0 'git log --grep="git pull"'
 run_case "non-git command containing the words" 0 'echo "git pull origin main"'
 
+# --- here-document bodies ------------------------------------------------------
+run_case "heredoc body mentioning checkout -b" 0 "git status --short && cat > notes.md <<'EOF'
+Steps:
+git checkout -b feature-x
+EOF"
+run_case "pull after a heredoc" 2 "cat > notes.md <<'EOF'
+Steps:
+EOF
+git pull --ff-only origin main"
+run_case "pull in an unquoted heredoc's substitution" 2 'cat > notes.md <<EOF
+log: $(git pull --ff-only origin main)
+EOF'
+run_case "pull in a heredoc fed to bash" 2 "bash <<'EOF'
+git pull --ff-only origin main
+EOF"
+
 # --- bypass -------------------------------------------------------------------
 SKIP_GIT_SANDBOX_TREE_GATE=1 run_case "SKIP env bypasses the gate" 0 'git pull --ff-only origin main'
 

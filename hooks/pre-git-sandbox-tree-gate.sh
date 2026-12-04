@@ -41,9 +41,11 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 sandbox_off=$(printf '%s' "$payload" | jq -r '.tool_input.dangerouslyDisableSandbox // empty' 2>/dev/null)
 [ "$sandbox_off" = "true" ] && exit 0
 
-# Strip quoted strings so a commit message or branch name mentioning "pull"
-# cannot trigger the gate.
-scrubbed=$(printf '%s' "$cmd" | sed -e "s/'[^']*'/''/g" -e 's/"[^"]*"/""/g')
+# Strip here-document bodies and quoted strings so a commit message, branch name
+# or file written through a heredoc mentioning "pull" cannot trigger the gate.
+# shellcheck source=hooks/git-cmd-lib.sh
+. "$(dirname "$0")/git-cmd-lib.sh"
+scrubbed=$(git_cmd_scrub_heredocs "$cmd" | sed -e "s/'[^']*'/''/g" -e 's/"[^"]*"/""/g')
 
 # Global options may sit between `git` and the subcommand (`git -C <path> pull`,
 # `git -c k=v merge`), so match the subcommand past them rather than the literal

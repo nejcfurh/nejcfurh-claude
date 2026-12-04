@@ -19,6 +19,88 @@
 # and command substitution (`$(git push)`) are not resolved — the same residuals
 # pre-git-meta-gate.sh documents.
 
+# git_cmd_scrub_heredocs <command>: the command with every here-document body
+# that does not run removed, so a body line reading `git checkout -b x` is not
+# taken for a command. Two kinds of body run and stay: one fed to a shell
+# (`bash <<'EOF'`, `eval`, `source`), and one under an unquoted delimiter holding
+# `$(`, whose substitution the outer shell executes. A `<<` opens a body only
+# where the shell would read one: outside quotes, outside a comment, and not as
+# a shift inside (( )). The quote model matches _git_cmd_tokenize, so a heredoc
+# inside a quoted `$(cat <<'EOF' …)` commit message is left whole.
+git_cmd_scrub_heredocs() {
+  printf '%s' "$1" | awk '
+    BEGIN { RS = "\001" }
+    {
+      s = $0; n = length(s); state = 0; word = 0
+      nhd = 0; pdepth = 0; arith = -1
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (state == 1) { if (c == "\047") state = 0; continue }
+        if (state == 2) {
+          if (c == "\\") i++
+          else if (c == "\"") state = 0
+          continue
+        }
+        if (c == "\\") { i++; word = 1; continue }
+        if (c == "\047") { state = 1; word = 1; continue }
+        if (c == "\"") { state = 2; word = 1; continue }
+        if (c == "#" && !word) {
+          while (i < n && substr(s, i + 1, 1) != "\n") i++
+          continue
+        }
+        if (c == "(") { pdepth++; if (arith < 0 && substr(s, i + 1, 1) == "(") arith = pdepth }
+        if (c == ")") { pdepth--; if (pdepth < arith) arith = -1 }
+        if (c == "<" && substr(s, i + 1, 1) == "<" && arith < 0) {
+          if (substr(s, i + 2, 1) == "<") { i += 2; word = 1; continue }
+          j = i + 2; dash = 0
+          if (substr(s, j, 1) == "-") { dash = 1; j++ }
+          while (substr(s, j, 1) == " " || substr(s, j, 1) == "\t") j++
+          d = ""; quoted = 0
+          for (; j <= n; j++) {
+            dc = substr(s, j, 1)
+            if (dc ~ /[ \t\n;&|<>()]/) break
+            if (dc == "\\") { quoted = 1; j++; d = d substr(s, j, 1); continue }
+            if (dc == "\047" || dc == "\"") {
+              quoted = 1
+              for (j++; j <= n && substr(s, j, 1) != dc; j++) d = d substr(s, j, 1)
+              continue
+            }
+            d = d dc
+          }
+          if (d == "") { i++; word = 1; continue }
+          ls = i
+          while (ls > 1 && substr(s, ls - 1, 1) != "\n") ls--
+          le = index(substr(s, i), "\n")
+          line = le ? substr(s, ls, i + le - 1 - ls) : substr(s, ls)
+          nhd++; hdterm[nhd] = d; hddash[nhd] = dash; hdquoted[nhd] = quoted
+          hdshell[nhd] = (line ~ /(^|[^A-Za-z0-9_.\/-])(bash|sh|zsh|dash|ksh|eval|source)([^A-Za-z0-9_.-]|$)/)
+          i = j - 1; word = 1; continue
+        }
+        if (c == "\n" && nhd > 0) {
+          p = i
+          for (k = 1; k <= nhd; k++) {
+            q = p; body = ""
+            while (q < n) {
+              e = index(substr(s, q + 1), "\n")
+              bl = e ? substr(s, q + 1, e - 1) : substr(s, q + 1)
+              q = e ? q + e : n
+              t = bl
+              if (hddash[k]) sub(/^\t+/, "", t)
+              if (t == hdterm[k]) break
+              body = body bl "\n"
+            }
+            if (hdshell[k] || (!hdquoted[k] && body ~ /\$\(/)) p = q
+            else { s = substr(s, 1, p) substr(s, q + 1); n = length(s) }
+          }
+          nhd = 0
+        }
+        word = (c !~ /[ \t\n;&|(){}]/)
+      }
+      printf "%s", s
+    }
+  '
+}
+
 # Emit one line per token, prefixed "T", plus a marker line at each command
 # separator found OUTSIDE quotes: "S" for ; & | newline, "O" where a subshell or
 # group opens ( or {, "R" where one closes ) or }. A character state machine is
@@ -244,7 +326,7 @@ git_cmd_scan() { # git_cmd_scan <subcommand> <command-string>
         ;;
     esac
   done <<EOF
-$(printf '%s' "$cmdstr" | _git_cmd_tokenize)
+$(git_cmd_scrub_heredocs "$cmdstr" | _git_cmd_tokenize)
 EOF
   if [ "${#toks[@]}" -gt 0 ]; then
     for tok in "${toks[@]}"; do
