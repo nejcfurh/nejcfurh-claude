@@ -204,22 +204,31 @@ for pass_kind in check test; do
 done
 
 failed=0
+# Runner output that means "zero tests ran" (vitest, jest, pytest).
+no_tests_re='No test files found|No tests found|Tests:[[:space:]]+0 total|no tests ran'
 i=0
 while [ "$i" -lt "${#cmds[@]}" ]; do
-  if wait "${pids[$i]}"; then
-    status=PASS
-  else
+  if wait "${pids[$i]}"; then status=PASS; else status=FAIL; fi
+  # A runner that found no related test for a changed code file has not
+  # tested it: run that runner's full suite instead of calling it a pass.
+  # An exit 0 with the same report (a no-tests flag in the runner's own
+  # config) is the same nothing, so it escalates too.
+  none_ran=""
+  case "${labels[$i]}" in test*) grep -qE "$no_tests_re" "$log_dir/$i.out" && none_ran=1 ;; esac
+  if [ -n "$none_ran" ] && [ -n "${fulls[$i]}" ]; then
+    echo "=== ESCALATE ${labels[$i]}: runner found no related tests — running the full suite"
+    labels[i]="test (full, escalated)"
+    cmds[i]="${fulls[$i]}"
+    start=$SECONDS
+    if ${qos[@]+"${qos[@]}"} bash -c "${cmds[$i]}" >"$log_dir/$i.out" 2>&1; then status=PASS; else status=FAIL; fi
+    echo "$((SECONDS - start))" >"$log_dir/$i.secs"
+    none_ran=""
+    grep -qE "$no_tests_re" "$log_dir/$i.out" && none_ran=1
+  fi
+  # A full suite that ran zero tests is green by default, not by evidence.
+  if [ "$status" = "PASS" ] && [ -n "$none_ran" ]; then
+    echo "=== VACUOUS ${labels[$i]}: passed, but the runner reports no tests ran"
     status=FAIL
-    # A runner that found no related test for a changed code file has not
-    # tested it: run that runner's full suite instead of calling it a pass.
-    if [ -n "${fulls[$i]}" ] && grep -qE 'No test files found|No tests found' "$log_dir/$i.out"; then
-      echo "=== ESCALATE ${labels[$i]}: runner found no related tests — running the full suite"
-      labels[i]="test (full, escalated)"
-      cmds[i]="${fulls[$i]}"
-      start=$SECONDS
-      if ${qos[@]+"${qos[@]}"} bash -c "${cmds[$i]}" >"$log_dir/$i.out" 2>&1; then status=PASS; fi
-      echo "$((SECONDS - start))" >"$log_dir/$i.secs"
-    fi
   fi
   [ "$status" = "FAIL" ] && failed=1
   echo "=== $status ${labels[$i]} ($(cat "$log_dir/$i.secs" 2>/dev/null)s): ${cmds[$i]}"
