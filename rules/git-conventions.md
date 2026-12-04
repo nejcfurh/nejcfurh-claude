@@ -72,5 +72,4 @@ State from earlier in the conversation goes stale — and so do local clones.
 ## Tooling
 
 - Use the `gh` CLI for all GitHub operations (PRs, issues, checks, releases).
-- Multi-line PR/issue bodies: write them to a scratch file and pass `--body-file` — inline `--body` strings get mangled or denied.
 - `gh pr edit` can fail **silently** (a Projects-classic GraphQL error, exit as if it worked) — for bodies and for `--add-label`/`--remove-label` alike. Read the field back (`gh pr view <n> --json body,labels`). Labels go through REST instead: `gh api --method POST repos/<owner>/<repo>/issues/<n>/labels -f "labels[]=<name>"`, `DELETE …/issues/<n>/labels/<name>`. For a body, if unchanged, patch via REST: `gh api --method PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<file>`, building the file from `gh api repos/<owner>/<repo>/pulls/<n> | jq -j .body` — `--jq .body` appends a newline that the PATCH writes back, growing the body a byte per edit.

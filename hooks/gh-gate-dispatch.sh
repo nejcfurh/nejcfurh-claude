@@ -70,6 +70,12 @@ case "$cmd" in
     ;;
 esac
 
+# A multi-line body passed inline gets mangled by the shell or refused by the
+# permission check; it belongs in a --body-file.
+case "$cmd" in
+  *"gh pr"* | *"gh issue"*) run_gate pre-gh-inline-body-gate.sh ;;
+esac
+
 # `gh stack init|add` can stage and commit with -A/-m. That commit line contains
 # no `commit` substring, so git-gate-dispatch.sh never routes it to the commit
 # gates — this gate refuses the shortcut and sends the content back through
