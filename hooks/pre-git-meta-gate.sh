@@ -28,10 +28,13 @@ payload=$(cat 2>/dev/null) || exit 0
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 [ -n "$cmd" ] || exit 0
 
-# Join backslash-continued lines (a flag on a continuation line is still part
-# of this invocation), then blank quoted spans so data cannot trip the scan
-# (\047 = single quote; awk reads the whole input as one record via RS="\001").
-cmd=$(printf '%s\n' "$cmd" | awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }')
+# Drop here-document bodies that do not run and join backslash-continued lines
+# (a flag on a continuation line is still part of this invocation), then blank
+# quoted spans so data cannot trip the scan (\047 = single quote; awk reads the
+# whole input as one record via RS="\001").
+# shellcheck source=hooks/git-cmd-lib.sh
+. "$(dirname "$0")/git-cmd-lib.sh"
+cmd=$(git_cmd_scrub_heredocs "$cmd" | awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }')
 scan=$(printf '%s' "$cmd" | awk 'BEGIN{RS="\001"} {gsub("\"[^\"]*\"","\"\""); gsub("\047[^\047]*\047","\047\047"); printf "%s", $0}')
 
 block() {

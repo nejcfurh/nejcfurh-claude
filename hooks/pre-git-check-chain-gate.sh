@@ -31,7 +31,10 @@ case "$cmd" in
   *) exit 0 ;;
 esac
 
-verdict=$(printf '%s\n' "$cmd" | awk '
+# A here-document body is data unless it runs, so drop the bodies that do not.
+# shellcheck source=hooks/git-cmd-lib.sh
+. "$(dirname "$0")/git-cmd-lib.sh"
+verdict=$(git_cmd_scrub_heredocs "$cmd" | awk '
   { s = s (NR > 1 ? "\n" : "") $0 }
   END {
     s2 = " " s

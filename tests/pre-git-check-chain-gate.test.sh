@@ -46,6 +46,16 @@ run_case "git -C commit right after ; blocked" 2 \
   'cd /repo && npm run lint;git -C /repo commit -m x'
 run_case "shell suite then push blocked" 2 'bash tests/run-all.sh; git push'
 run_case "cargo test then commit blocked" 2 'cargo test; git commit -am x'
+run_case "check then push after a heredoc blocked" 2 "npm test; cat > n.md <<'EOF'
+text
+EOF
+git push origin feat/x"
+run_case "check then push in a heredoc fed to bash blocked" 2 "bash <<'EOF'
+npm test; git push origin feat/x
+EOF"
+run_case "check then push in a heredoc body allowed" 0 "git status --short && cat > n.md <<'EOF'
+npm test; git push origin main
+EOF"
 
 # The correct form and the explicit guards.
 run_case "every step joined with && allowed" 0 \
