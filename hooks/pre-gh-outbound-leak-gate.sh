@@ -41,7 +41,47 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 # quoted string may be searched (`grep 'gh pr comment' notes.md`) or executed
 # (`bash -c 'gh pr comment …'`), and this gate cannot tell which. A false block
 # costs a retry; a missed publish cannot be recalled.
-case "$cmd" in
+# The one exception is a quoted argument of a search command (grep, rg, ag, ack,
+# git grep): it is a pattern the tool matches, never a command it runs, so
+# `git show x | grep 'gh api'` publishes nothing. A double-quoted span holding
+# `$` or a backtick stays, since the shell expands it first.
+trigger_text=$(printf '%s' "$cmd" | awk '
+  function endword() {
+    if (w == "") return
+    if (nw == 0 && w ~ /^[A-Za-z_][A-Za-z0-9_]*=/) { w = ""; return }
+    nw++
+    if (nw == 1) { first = w; if (w ~ /^(grep|egrep|fgrep|rg|ag|ack)$/) search = 1 }
+    else if (nw == 2 && first == "git" && w == "grep") search = 1
+    w = ""
+  }
+  BEGIN { RS = "\001" }
+  {
+    s = $0; n = length(s); out = ""; st = 0; w = ""; nw = 0; search = 0
+    for (i = 1; i <= n; i++) {
+      c = substr(s, i, 1)
+      if (st == 1) {
+        span = span c
+        if (c == "\047") { st = 0; out = out (search ? "\047\047" : span) }
+        continue
+      }
+      if (st == 2) {
+        span = span c
+        if (c == "\\") { i++; span = span substr(s, i, 1); continue }
+        if (c == "\"") { st = 0; out = out ((search && span !~ /[$`]/) ? "\"\"" : span) }
+        continue
+      }
+      if (c == "\\") { i++; out = out c substr(s, i, 1); w = w substr(s, i, 1); continue }
+      if (c == "\047") { st = 1; span = c; continue }
+      if (c == "\"") { st = 2; span = c; continue }
+      if (c ~ /[;&|()\n]/) { endword(); nw = 0; search = 0; out = out c; continue }
+      if (c ~ /[ \t]/) { endword(); out = out c; continue }
+      w = w c; out = out c
+    }
+    if (st) out = out span
+    printf "%s", out
+  }
+')
+case "$trigger_text" in
   *"gh pr create"* | *"gh pr edit"* | *"gh pr comment"* | *"gh issue create"* | *"gh issue edit"* | \
     *"gh issue comment"* | *"gh release create"* | *"gh api"*) ;;
   *) exit 0 ;;
