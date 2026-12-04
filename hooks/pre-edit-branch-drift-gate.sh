@@ -28,45 +28,52 @@ payload=$(cat 2>/dev/null) || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 command -v git >/dev/null 2>&1 || exit 0
 
-file=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null) || exit 0
-[ -n "$file" ] || exit 0
-
-session=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null) || exit 0
-[ -n "$session" ] || exit 0
+# Runs on every Write and Edit, and each process spawned here costs ~5 ms, so
+# both fields come from one jq call: the session id on the first line (it holds
+# no newline), the file path as the rest.
+fields=$(printf '%s' "$payload" | jq -r '(.session_id // "" | tostring), (.tool_input.file_path // "")' 2>/dev/null) || exit 0
+session=${fields%%$'\n'*}
+file=${fields#*$'\n'}
+[ -n "$session" ] && [ -n "$file" ] && [ "$file" != "$fields" ] || exit 0
 
 # The directory is what git needs, and the file itself may not exist yet.
-dir=$(dirname "$file")
+case "$file" in
+  */*) dir=${file%/*}; dir=${dir:-/} ;;
+  *) dir=. ;;
+esac
 [ -d "$dir" ] || exit 0
 
 # Worktrees of one repository are separate trees on separate branches, so the
-# key is the working tree, not the shared git dir.
-toplevel=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
-[ -n "$toplevel" ] || exit 0
-
-branch=$(git -C "$dir" rev-parse --abbrev-ref HEAD 2>/dev/null) || exit 0
-[ -n "$branch" ] || exit 0
+# key is the working tree, not the shared git dir. One rev-parse prints the tree
+# and then the branch, one per line.
+both=$(git -C "$dir" rev-parse --show-toplevel --abbrev-ref HEAD 2>/dev/null) || exit 0
+toplevel=${both%$'\n'*}
+branch=${both##*$'\n'}
+[ -n "$toplevel" ] && [ -n "$branch" ] && [ "$toplevel" != "$both" ] || exit 0
 
 state_dir="${EDIT_BRANCH_STATE_DIR:-$HOME/.claude/state/edit-branch}"
-mkdir -p "$state_dir" 2>/dev/null || exit 0
+[ -d "$state_dir" ] || mkdir -p "$state_dir" 2>/dev/null || exit 0
 
 # One file per session and working tree. The path is hashed because a tree path
-# contains slashes and is of unbounded length.
-if command -v shasum >/dev/null 2>&1; then
-  tree_key=$(printf '%s' "$toplevel" | shasum | cut -d' ' -f1)
-elif command -v sha1sum >/dev/null 2>&1; then
-  tree_key=$(printf '%s' "$toplevel" | sha1sum | cut -d' ' -f1)
-else
-  exit 0
-fi
+# contains slashes and is of unbounded length. cksum, not shasum: on macOS
+# shasum is a Perl script that costs ~9 ms more, and a key needs no crypto.
+tree_key=$(printf '%s' "$toplevel" | cksum 2>/dev/null) || exit 0
+tree_key=${tree_key// /-}
+[ -n "$tree_key" ] || exit 0
 
 state_file="$state_dir/${session}-${tree_key}"
 
 previous=""
-[ -f "$state_file" ] && previous=$(cat "$state_file" 2>/dev/null)
+first_edit=1
+if [ -f "$state_file" ]; then
+  first_edit=""
+  IFS= read -r previous <"$state_file" 2>/dev/null
+fi
 
 printf '%s' "$branch" > "$state_file" 2>/dev/null || exit 0
-# Opportunistic cleanup: forget sessions older than a week.
-find "$state_dir" -type f -mtime +7 -delete 2>/dev/null
+# Opportunistic cleanup: forget sessions older than a week. Once per session and
+# tree is enough, so later edits skip the find.
+[ -z "$first_edit" ] || find "$state_dir" -type f -mtime +7 -delete 2>/dev/null
 
 # Nothing to compare on the first edit, and nothing to say when it has not moved.
 [ -n "$previous" ] || exit 0
