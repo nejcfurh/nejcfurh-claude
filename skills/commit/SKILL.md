@@ -30,7 +30,6 @@ A branch ideally carries one `feat` or `fix` that names its main change, with su
 - `<type>(scope): <subject>` — scope reflects the module/area touched (lowercase, 1-2 words, consistent with the repo's history: check `git log --oneline -15`).
 - Subject in imperative mood, no trailing period, target ≤50 characters for the whole first line.
 - Body (blank line after subject) only when the why isn't obvious from the diff.
-- Never any AI attribution (the coauthor gate enforces this).
 
 ## Push
 

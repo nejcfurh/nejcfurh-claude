@@ -70,6 +70,12 @@ case "$cmd" in
     ;;
 esac
 
+# AI attribution in a title, body, body file or comment. Commits are checked by
+# the git dispatcher's co-author gate.
+case "$cmd" in
+  *"gh pr"* | *"gh issue"* | *"gh release"* | *"gh api"*) run_gate pre-ai-attribution-gate.sh ;;
+esac
+
 # A multi-line body passed inline gets mangled by the shell or refused by the
 # permission check; it belongs in a --body-file.
 case "$cmd" in
