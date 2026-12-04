@@ -4,10 +4,7 @@
 
 ## Commits
 
-- Conventional commits format (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`, `ci:`). Scope optional: `feat(auth): add token refresh`. (Enforced by hook.)
 - Immediately before committing, review `git diff --cached --stat` — the index may hold earlier staged changes (a stray `git rm`, a forgotten `add`). Commit exactly what the message describes.
-- **Never add Co-Authored-By or any AI attribution** — commits, PR titles/descriptions, issues, comments, including the "Generated with Claude Code" footer harnesses append by default. (Enforced by hook.)
-- Never commit directly to `main`/`master` — verify the branch first, use a feature branch. (Enforced by hook.)
 - Autonomous commit, push, and PR creation are allowed by default. Before pushing: feature branch, `/verify-done` (any edit invalidates READY), gates pass. Still **never** merge (the user merges) and never push to the default branch (all three enforced by hook). A project can re-require explicit instructions in its own CLAUDE.md.
 - **Handing the user a push command is the fallback for a gate you cannot pass right now, never a standing arrangement.** A handoff saying "the user pushes" records that moment's blocker, not a rule (*a fence with a date on it*, `engineering-principles.md`). Run `/verify-done`; on READY, push yourself. Only an unfixable failing check, or the user saying so this session, makes the push theirs — say which. **"Cannot pass" means every autonomous route was tried this session**, not that a memory says one is blocked — probe such a line once. Shared local infrastructure holding state (a seeded database) has a route: snapshot, reset, run the gate, restore, verify the counts.
 - **Never route around a gate** — no wrappers, alternate command forms or other tools that commit. Fix the trigger (feature branch, ff-merge) or hand the exact command over for the `!` prefix. (Gated.)
@@ -39,7 +36,7 @@ Reviewability is the thing being optimised: two PRs that each read in one sittin
 
 **An instruction to stack names the base, not always the work.** When the PR in hand does not depend on the base named, "stack it on X" usually means other, planned work that does; ask which work goes on X before stacking. An independent fix stacked on an unmerged branch waits for that branch to merge.
 
-**Mechanics.** `gh stack` (`gh extension install github/gh-stack`) owns branch topology; `git add` + `git commit` own content. Never `gh stack init|add -A -m` — it commits behind the gates.
+**Mechanics.** `gh stack` (`gh extension install github/gh-stack`) owns branch topology.
 
 **Slicing.**
 
@@ -72,5 +69,4 @@ State from earlier in the conversation goes stale — and so do local clones.
 ## Tooling
 
 - Use the `gh` CLI for all GitHub operations (PRs, issues, checks, releases).
-- Multi-line PR/issue bodies: write them to a scratch file and pass `--body-file` — inline `--body` strings get mangled or denied.
 - `gh pr edit` can fail **silently** (a Projects-classic GraphQL error, exit as if it worked) — for bodies and for `--add-label`/`--remove-label` alike. Read the field back (`gh pr view <n> --json body,labels`). Labels go through REST instead: `gh api --method POST repos/<owner>/<repo>/issues/<n>/labels -f "labels[]=<name>"`, `DELETE …/issues/<n>/labels/<name>`. For a body, if unchanged, patch via REST: `gh api --method PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<file>`, building the file from `gh api repos/<owner>/<repo>/pulls/<n> | jq -j .body` — `--jq .body` appends a newline that the PATCH writes back, growing the body a byte per edit.

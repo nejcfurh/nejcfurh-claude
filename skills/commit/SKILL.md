@@ -7,9 +7,8 @@ Commit the current changes: $ARGUMENTS
 
 ## Pre-flight
 
-1. Never on `main`/`master` — the branch gate enforces this; if on it, create a feature branch first.
-2. `git status` — if nothing is staged, stage all modified and new files; if the user already staged specific files, commit only those.
-3. Read the full diff of what's being committed before writing any message.
+1. `git status` — if nothing is staged, stage all modified and new files; if the user already staged specific files, commit only those.
+2. Read the full diff of what's being committed before writing any message.
 
 ## One commit or several?
 
@@ -30,7 +29,6 @@ A branch ideally carries one `feat` or `fix` that names its main change, with su
 - `<type>(scope): <subject>` — scope reflects the module/area touched (lowercase, 1-2 words, consistent with the repo's history: check `git log --oneline -15`).
 - Subject in imperative mood, no trailing period, target ≤50 characters for the whole first line.
 - Body (blank line after subject) only when the why isn't obvious from the diff.
-- Never any AI attribution (the coauthor gate enforces this).
 
 ## Push
 

@@ -260,6 +260,11 @@
             "type": "command",
             "command": "HOOK=\"$HOME/.claude/hooks/pre-message-pronoun-gate.sh\"; [ -x \"$HOOK\" ] && exec \"$HOOK\"",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "HOOK=\"$HOME/.claude/hooks/pre-ai-attribution-gate.sh\"; [ -x \"$HOOK\" ] && exec \"$HOOK\"",
+            "timeout": 15
           }
         ]
       }

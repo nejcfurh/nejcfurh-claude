@@ -70,6 +70,18 @@ case "$cmd" in
     ;;
 esac
 
+# AI attribution in a title, body, body file or comment. Commits are checked by
+# the git dispatcher's co-author gate.
+case "$cmd" in
+  *"gh pr"* | *"gh issue"* | *"gh release"* | *"gh api"*) run_gate pre-ai-attribution-gate.sh ;;
+esac
+
+# A multi-line body passed inline gets mangled by the shell or refused by the
+# permission check; it belongs in a --body-file.
+case "$cmd" in
+  *"gh pr"* | *"gh issue"*) run_gate pre-gh-inline-body-gate.sh ;;
+esac
+
 # `gh stack init|add` can stage and commit with -A/-m. That commit line contains
 # no `commit` substring, so git-gate-dispatch.sh never routes it to the commit
 # gates — this gate refuses the shortcut and sends the content back through
