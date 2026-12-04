@@ -138,6 +138,32 @@ no_tests_found_escalates() {
 }
 check "runner finding no related tests escalates to its full suite" no_tests_found_escalates
 
+zero_tests_pass_fails() {
+  rm -f "$out"/*
+  write_plan "test${T}echo 'Tests: 0 total'"
+  local o
+  o=$(run --full)
+  [ $? -ne 0 ] && printf '%s\n' "$o" | grep -q 'result=FAIL'
+}
+check "a full test line that passes with zero tests run fails the gate" zero_tests_pass_fails
+
+zero_tests_exit0_escalates() {
+  rm -f "$out"/*
+  write_plan "test${T}echo full > $out/which${T}echo 'No tests found, exiting with code 0'"
+  local o
+  o=$(run)
+  [ $? -eq 0 ] && [ "$(cat "$out/which")" = "full" ] \
+    && printf '%s\n' "$o" | grep -q 'ESCALATE'
+}
+check "a scoped line that exits 0 with zero tests escalates to its full suite" zero_tests_exit0_escalates
+
+counted_tests_pass() {
+  rm -f "$out"/*
+  write_plan "test${T}echo 'Tests: 3 passed, 3 total'"
+  run --full >/dev/null
+}
+check "a test line that ran tests still passes" counted_tests_pass
+
 setup_runs_first() {
   rm -f "$out"/*
   write_plan "check${T}test -f $out/installed" "setup${T}touch $out/installed"
