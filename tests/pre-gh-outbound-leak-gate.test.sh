@@ -97,6 +97,21 @@ run_case "a publish wrapped in sh -c with double quotes is scanned" 2 \
 run_case "a publish passed to eval is scanned" 2 \
   "eval 'gh pr comment 4 --body ABC-1234'"
 
+# A search command matches its quoted pattern; it never runs it.
+run_case "a gh subcommand in a grep pattern is not a publish" 0 \
+  'git show HEAD:README.md | grep -c "gh api ABC-1234" || true
+gh --version'
+run_case "a gh subcommand in a single-quoted rg pattern is not a publish" 0 \
+  "rg -n 'gh pr comment ABC-1234' notes.md"
+run_case "a gh subcommand in a git grep pattern is not a publish" 0 \
+  "git grep -n 'gh issue create ABC-1234'"
+run_case "a publish after a grep on the same line is scanned" 2 \
+  "grep -c 'gh api' notes.md && gh pr comment 4 --body ABC-1234"
+run_case "a publish in a grep pattern's command substitution is scanned" 2 \
+  'grep -c "$(gh pr comment 4 --body ABC-1234)" notes.md'
+run_case "a publish wrapped in bash -c beside a grep is scanned" 2 \
+  "grep -q x notes.md | bash -c 'gh pr comment 4 --body ABC-1234'"
+
 run_case "a read command is not scanned" 0 \
   'gh pr view 87 --json body'
 
