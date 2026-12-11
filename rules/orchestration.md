@@ -18,8 +18,6 @@ If one dies unexplained, diagnose before an identical restart, which costs the u
 
 **A process you did not start is not yours to restart — find out whether you can before you stop it.** It may need an environment, flag or working directory that no longer exists, invisible while it runs; if it will not come back, you broke something that worked. Establish the exact restart command and everything it needs first, and prefer the narrower fix (a stale cache or artifact can usually be invalidated without stopping anything). Say you are about to stop it; if it will not restart, say so at once.
 
-**Stop a named process, never a pattern.** `pkill -f` on a framework or runtime name catches every sibling on that tooling (other projects, other ports, work nobody asked you to touch) and reports the same success either way. Resolve the port to a pid, signal that, then confirm what still listens.
-
 Before reporting a service down, check the **port**, not the process name: `lsof -nP -iTCP:<port> -sTCP:LISTEN`, or curl its status endpoint. Metro, Vite and friends run under `node` with argv that rarely holds the word you searched, so a `pgrep` miss misreads as "not running". A listening port is not proof it is *your* app (another project's dev server answers on the conventional port too): confirm identity from the response (a title, a known route, a health payload) before testing against it.
 
 ## When a Workflow earns its cost
