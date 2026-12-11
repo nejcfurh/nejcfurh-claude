@@ -1,6 +1,6 @@
 import type { EngineInterface, Register, RenderElement } from 'claude-code'
 
-export const ACTIVE = "⚡ Nejc's config on ✓"
+export const ACTIVE = "⚡ Nejc's config ✓"
 
 // symlink-check.sh prints nothing when every ~/.claude link points into the
 // config repo, so empty output is the only state that earns the check mark.
