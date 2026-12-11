@@ -30,7 +30,7 @@ Trivial bypass: typos, single-line fixes, version bumps, config tweaks — skip 
 - **Decisions**: ask before making architectural choices — never silently pick a pattern, library, or approach.
 - **Testing**: write tests when implementing a feature or fixing a bug.
 - **User's environment**: the applications the user is running are not your test environment. Scripting a GUI app they have open (retargeting a browser tab, sending keystrokes, opening documents) changes their screen now and can discard unsaved work. Drive an instance you launched yourself; if only their real application will do, ask first and say what it will do to their session.
-- **Cost**: warn before any change that increases costs (new cloud resources, paid services, upgraded tiers).
+- **Cost**: warn before any change that increases costs (new cloud resources, paid services, upgraded tiers). Usage itself is a cost: the plan has no extra usage, so keep it minimal. Before a batch of headless sessions, CI jobs or paid API calls, state the count and the measured duration and get a yes; then run each distinct item once and read its duration, output size and result shape before the batch, since one runaway item costs the whole batch.
 
 ## Smallest complete change
 
@@ -63,7 +63,7 @@ End the reply with what you skipped or did not check, and any risk. A shortcut w
 
 ## Learning from mistakes
 
-- When corrected, update the relevant rule file or CLAUDE.md so the mistake is not repeated. Check whether an existing rule already covers it; update rather than duplicate.
+- **When corrected, prefer a tool to a rule.** A hook, repo check or lint rule decides every time; a rule is only weighed. Add or update a rule only for what no tool can decide, and say when it applies and why; update an existing rule rather than duplicate it. On each model change and in `/retro`, delete the rules a hook or the harness now covers, and the rules no session needed.
 - **The instruction files have a budget.** `CLAUDE.md` + `rules/` stay under 100k chars (`tests/instruction-budget.test.sh`, run in CI): every character loads into every session, and a project's own CLAUDE.md shares Claude Code's 120k instruction-size limit. A new or longer rule makes room by tightening existing text — never by moving rules into skills, which only apply when invoked.
 - After a session that went sideways or required corrections, run `/retro`: it grades the trajectory and encodes the fixes (hook > rule > skill > memory) instead of leaving good intentions.
 - **A memory is only as findable as its index line.** The index loads into context; the file goes unread until that line makes it look relevant. So the line must name every distinct failure class the file covers, not just the headline one: when a file grows a second lesson, update its index entry, or that lesson is invisible at recall and gets re-derived at full cost. Symptom: several rounds rediscovering something already written down.
