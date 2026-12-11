@@ -22,10 +22,10 @@ describe('the config line in the desktop prompt footer', () => {
     expect((await ui.find({ type: 'Box' }))?.props).toMatchObject({ justifyContent: 'center' })
   })
 
-  test('reads "config on", short enough to survive a long branch name beside it', async ($, on) => {
+  test('reads "config ✓", short enough to survive a long branch name beside it', async ($, on) => {
     stub(on, { exitCode: 0, stdout: '' })
     const ui = await $.ui.mount({ plugin: 'config-status', surface: 'desktop', component: 'SessionMode', props: NO_MODES })
-    expect((await ui.find({ type: 'Text' }))?.text).toBe("⚡ Nejc's config on ✓")
+    expect((await ui.find({ type: 'Text' }))?.text).toBe("⚡ Nejc's config ✓")
   })
 
   test('keeps the mode labels the engine would show after the line', async ($, on) => {
