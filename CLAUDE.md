@@ -9,7 +9,7 @@ When goals conflict: **quality > consistency > efficiency > speed**. Shipped bug
 ## Workflow
 
 1. **Understand first**: an existing design-system component, asset or helper for the thing being built **is** the answer: implement with it. Do not offer it as one option among alternatives you invented: only one matches the rest of the app, and the others invite an inconsistency the user has to catch. **A stand-in counts.** Placeholder art, copy or data built "until the real thing lands" still ships, so it starts from the nearest existing asset of the same kind (a card, a badge, an illustration), even one made for another feature. Search the asset folders before synthesising one from raw tokens: a palette-only placeholder looks like nobody's product and outlives the ticket meant to replace it.
-2. **Align when it matters**: plan before implementing non-trivial or ambiguous work. For large features or architectural decisions, use `/grill` to stress-test the plan question by question. For quick fixes, a short stated plan is enough.
+2. **Align when it matters**: plan before implementing non-trivial or ambiguous work. For quick fixes, a short stated plan is enough.
 3. **Implement with gates**: run typecheck and tests yourself after each increment; that is the implementer's job, not a hook's. Hooks enforce them only at the publish boundary (`gh pr create`, `git push`); no edit-time hook runs typecheck or tests.
 4. **Verify before done**: run `/verify-done` before pushing (it runs what CI runs, tests scoped to the diff). UI changes also get browser/simulator-level verification via the `verify-frontend-change` skill. Never push without all checks passing.
 
@@ -22,8 +22,6 @@ Trivial bypass: typos, single-line fixes, version bumps, config tweaks — skip 
 - For tasks with a verifiable finish line, prefer `/goal` with deterministic stop criteria and a turn cap, e.g. `/goal all /verify-done checks pass, stop after 5 tries`. For recurring external checks (PR reviews arriving, CI runs), use `/loop <interval> <prompt>` instead of polling manually or building custom watchers.
 - Every loop declares its budgets up front: max attempts (default 5), zero new dependencies, zero scope expansion.
 - Loops only get machine-checkable work (lint fixes, dependency bumps, CI triage, flaky-test reproduction). Never auth, payments, architecture, or anything where "done" is a judgment call.
-- Setting one up, or deciding whether to: `/loop-discipline` carries the pre-flight checklist, the escalation triggers, and the state-file requirement.
-
 ## Behavioral rules
 
 - **Scope**: in an audit or report, "investigate X" adds a section to the report; a trial build, plan file or ticket is a separate ask. A tweak to one property of an element leaves its other properties as they were.
