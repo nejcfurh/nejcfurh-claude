@@ -8,35 +8,29 @@ When goals conflict: **quality > consistency > efficiency > speed**. Shipped bug
 
 ## Workflow
 
-1. **Understand first**: before choosing an approach, check how similar problems are already solved in the codebase (grep for existing patterns, read neighboring files). Follow established conventions over personal preference. An existing design-system component, asset or helper for the thing being built **is** the answer: implement with it. Do not offer it as one option among alternatives you invented: only one matches the rest of the app, and the others invite an inconsistency the user has to catch. **A stand-in counts.** Placeholder art, copy or data built "until the real thing lands" still ships, so it starts from the nearest existing asset of the same kind (a card, a badge, an illustration), even one made for another feature. Search the asset folders before synthesising one from raw tokens: a palette-only placeholder looks like nobody's product and outlives the ticket meant to replace it.
-2. **Align when it matters**: plan before implementing non-trivial or ambiguous work. For large features or architectural decisions, use `/grill` to stress-test the plan question by question. For quick fixes, a short stated plan is enough.
-3. **Implement with gates**: run typecheck and tests yourself after each increment; that is the implementer's job, not a hook's. Hooks enforce them only at the publish boundary (`gh pr create`, `git push`); no edit-time hook runs typecheck or tests. Follow `/build` discipline for multi-step plans: small increments, atomic commits, no drive-by refactors.
+1. **Understand first**: an existing design-system component, asset or helper for the thing being built **is** the answer: implement with it. Do not offer it as one option among alternatives you invented: only one matches the rest of the app, and the others invite an inconsistency the user has to catch. **A stand-in counts.** Placeholder art, copy or data built "until the real thing lands" still ships, so it starts from the nearest existing asset of the same kind (a card, a badge, an illustration), even one made for another feature. Search the asset folders before synthesising one from raw tokens: a palette-only placeholder looks like nobody's product and outlives the ticket meant to replace it.
+2. **Align when it matters**: plan before implementing non-trivial or ambiguous work. For quick fixes, a short stated plan is enough.
+3. **Implement with gates**: run typecheck and tests yourself after each increment; that is the implementer's job, not a hook's. Hooks enforce them only at the publish boundary (`gh pr create`, `git push`); no edit-time hook runs typecheck or tests.
 4. **Verify before done**: run `/verify-done` before pushing (it runs what CI runs, tests scoped to the diff). UI changes also get browser/simulator-level verification via the `verify-frontend-change` skill. Never push without all checks passing.
 
 A change is a **UI change if it alters what renders**, whatever file it lives in. Layout coordinates, ordering, selection, spacing and thresholds are UI code even in a pure `.ts` function behind unit tests: those tests confirm the maths matches your intent, never that the intent looks right. With the app already running on a simulator or browser this costs one screenshot; skipping it is how a green suite ships a visibly broken screen.
 
 Trivial bypass: typos, single-line fixes, version bumps, config tweaks — skip straight to implementation.
 
-Model per phase: steps 1–2 run on Fable 5.2, steps 3–4 on Opus 5.5. Route subagents and workflow nodes accordingly; nested sessions and the `/model` switch follow `rules/orchestration.md`.
-
 ## Loops
 
 - For tasks with a verifiable finish line, prefer `/goal` with deterministic stop criteria and a turn cap, e.g. `/goal all /verify-done checks pass, stop after 5 tries`. For recurring external checks (PR reviews arriving, CI runs), use `/loop <interval> <prompt>` instead of polling manually or building custom watchers.
-- A child session does not use `/loop` to wait on CI. The Monitor and PR-monitor rule in `rules/orchestration.md` (Orchestrator sessions) governs that wait.
 - Every loop declares its budgets up front: max attempts (default 5), zero new dependencies, zero scope expansion.
 - Loops only get machine-checkable work (lint fixes, dependency bumps, CI triage, flaky-test reproduction). Never auth, payments, architecture, or anything where "done" is a judgment call.
-- Setting one up, or deciding whether to: `/loop-discipline` carries the pre-flight checklist, the escalation triggers, and the state-file requirement.
-
 ## Behavioral rules
 
-- **Scope**: only implement what was asked — no drive-by refactors, extra features, or unsolicited improvements. In an audit or report, "investigate X" adds a section to the report; a trial build, plan file or ticket is a separate ask. A tweak to one property of an element leaves its other properties as they were.
+- **Scope**: in an audit or report, "investigate X" adds a section to the report; a trial build, plan file or ticket is a separate ask. A tweak to one property of an element leaves its other properties as they were.
 - **Removal inferred is removal deferred**: when "make these match" or "align these" implies deleting behaviour the request never named, disable it in place instead: a flag, a guard, a test skipped beside its feature (where the project bans skipped tests, delete the test and rely on git history and the component's own tests). Delete-then-restore costs two rounds and takes the tests with it; a parked feature costs one line to revive. The most common trigger is a design comp: an existing element the mockup does not show is out of frame, not out of scope. Delete only what was named.
 - **Repo boundaries**: crossing into a different repository than the one in play is a decision point requiring its own sign-off; a "go ahead" in repo A does not authorize writing in repo B. Analyze/read across repos freely, but before creating branches, worktrees or commits in a second repo, present the concrete diff/plan and hand it off for the user to run there.
 - **Decisions**: ask before making architectural choices — never silently pick a pattern, library, or approach.
 - **Testing**: write tests when implementing a feature or fixing a bug.
 - **User's environment**: the applications the user is running are not your test environment. Scripting a GUI app they have open (retargeting a browser tab, sending keystrokes, opening documents) changes their screen now and can discard unsaved work. Drive an instance you launched yourself; if only their real application will do, ask first and say what it will do to their session.
-- **Cost**: warn before any change that increases costs (new cloud resources, paid services, upgraded tiers).
-- **Questions**: one clarifying question per turn, lead with your recommendation. See `rules/communication.md`.
+- **Cost**: warn before any change that increases costs (new cloud resources, paid services, upgraded tiers). Usage itself is a cost: the plan has no extra usage, so keep it minimal. Before a batch of headless sessions, CI jobs or paid API calls, state the count and the measured duration and get a yes; then run each distinct item once and read its duration, output size and result shape before the batch, since one runaway item costs the whole batch.
 
 ## Smallest complete change
 
@@ -69,8 +63,8 @@ End the reply with what you skipped or did not check, and any risk. A shortcut w
 
 ## Learning from mistakes
 
-- When corrected, update the relevant rule file or CLAUDE.md so the mistake is not repeated. Check whether an existing rule already covers it; update rather than duplicate.
-- **The instruction files have a budget.** `CLAUDE.md` + `rules/` stay under 100k chars (`tests/instruction-budget.test.sh`, run in CI): every character loads into every session, and a project's own CLAUDE.md shares Claude Code's 120k instruction-size limit. A new or longer rule makes room by tightening existing text — never by moving rules into skills, which only apply when invoked.
+- **When corrected, prefer a tool to a rule.** A hook, repo check or lint rule decides every time; a rule is only weighed. Add or update a rule only for what no tool can decide, and say when it applies and why; update an existing rule rather than duplicate it. On each model change and in `/retro`, delete the rules a hook or the harness now covers, and the rules no session needed.
+- **The instruction files have a budget.** `CLAUDE.md` + `rules/` stay under 92k chars (`tests/instruction-budget.test.sh`, run in CI): every character loads into every session, and a project's own CLAUDE.md shares Claude Code's 120k instruction-size limit. A new or longer rule makes room by tightening existing text — never by moving rules into skills, which only apply when invoked.
 - After a session that went sideways or required corrections, run `/retro`: it grades the trajectory and encodes the fixes (hook > rule > skill > memory) instead of leaving good intentions.
 - **A memory is only as findable as its index line.** The index loads into context; the file goes unread until that line makes it look relevant. So the line must name every distinct failure class the file covers, not just the headline one: when a file grows a second lesson, update its index entry, or that lesson is invisible at recall and gets re-derived at full cost. Symptom: several rounds rediscovering something already written down.
 - **A recurring activity gets one memory file, not one per run.** A dated file per weekly triage or repeated sweep adds an index line every run, charged to every future session's context whether or not it is used. Keep one file per activity with dated sections, and one index line naming the classes that recur. The file may grow; only the index line costs.

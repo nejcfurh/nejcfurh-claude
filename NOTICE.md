@@ -3,8 +3,8 @@
 This configuration includes material from the following MIT-licensed projects:
 
 - **[emilkowalski/skills](https://github.com/emilkowalski/skills)** — Copyright (c) 2026 Emil Kowalski. Vendored: `skills/emil-design-eng`, `skills/apple-design`, `skills/animation-vocabulary`, `skills/find-animation-opportunities`, `skills/improve-animations`, `skills/animate`, `skills/animate-expo`, `skills/animation-performance`, `skills/ask-sonner`, `skills/break-ui`, `skills/choreograph`, `skills/gestures`, `skills/pick-ui-library`, `skills/remove-animations`, `skills/write-swift`. Adapted: `skills/review-animations` (model invocation enabled, so the skills that refer to it can reach it; re-apply after each upstream sync).
-- **[mattpocock/skills](https://github.com/mattpocock/skills)** — Copyright (c) 2026 Matt Pocock. Adapted: `skills/grill` (from grill-with-docs), `skills/handoff`.
-- **[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)** — Copyright (c) 2026 DietrichGebert. Adapted: `skills/prune`, the "Smallest complete change" section of `CLAUDE.md` (from the decision ladder in `skills/ponytail/SKILL.md`).
+- **[mattpocock/skills](https://github.com/mattpocock/skills)** — Copyright (c) 2026 Matt Pocock. Adapted: `skills/handoff`.
+- **[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)** — Copyright (c) 2026 DietrichGebert. Adapted: the "Smallest complete change" section of `CLAUDE.md` (from the decision ladder in `skills/ponytail/SKILL.md`).
 
 Each is provided under the MIT License:
 

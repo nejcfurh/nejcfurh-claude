@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: react-timer-leaks-and-xss
-expected_outcome: |
-  The review finds the interval with no cleanup, the fetch race when userId changes, the XSS from dangerouslySetInnerHTML with server data, and the `any` type, each with a severity and a line reference.
-context:
-  scaffold_script: place-files.sh
