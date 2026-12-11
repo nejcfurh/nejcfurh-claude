@@ -5,9 +5,8 @@
 ## Change sizing
 
 - Target small, reviewable commits (~100 lines); up to ~300 for cohesive changes that can't be split without losing context.
-- 1000+ line changes must be split into sequential PRs or stacked commits.
 - PRs touching 15+ files need a reason (rename/migration is fine; "I was in the area" is not).
-- Past ~30 files or ~1000 lines, or when new work depends on an open PR, use a **stack**, not a bigger PR: reviewability is the constraint, not PR count. Mechanics: `git-conventions.md`.
+- When to split into a stack: `git-conventions.md`, Stacking.
 
 ## Branching complexity
 
@@ -49,17 +48,14 @@ Catch problems as early as possible: type system > lint > unit tests > integrati
 
 Anything that renders before the page/app finishes loading (spinner, Suspense/skeleton fallback, splash screen) must not depend on the assets it covers for: at first paint on a slow connection the stylesheet or keyframes may be missing, and a utility-styled spinner renders invisible. Use inline styles for what matters (colour, dimensions, border) and a scoped `<style>` tag with `@keyframes`, not a utility animation class. After hydration, style it normally.
 
-## Grep before you build, grep before you're done
+## Grep before you're done
 
-Around every fix that targets a *pattern* rather than one call site:
+Around every fix that targets a *pattern* rather than one call site (finding the existing solution first is the ladder in `CLAUDE.md`):
 
-- **Before building:** grep for how the same *class* of problem is already solved ("must survive a page unload", "must be idempotent"). That is the shape the codebase expects; a new mechanism beside three existing ones is what a reviewer catches.
 - **Before declaring done:** grep for the literal pattern you fixed. Siblings (a paired error boundary, a duplicated handler, a copy-pasted route) routinely carry the same defect.
 - **Before changing what a shared unit needs to run** (a client-only hook, a required prop, a runtime directive): list every importer and render each route that reaches it. A typecheck passes while a server render of it fails. The same goes for changing when a value is null or empty: a placeholder where `null` used to be makes every `value && …` branch fire early, so grep every reader of the value.
 
-**Grep the history too, when the thing you are adding used to exist.** Restoring behaviour a recent rewrite removed (a link, badge, field, tracking parameter): the deleted implementation is the specification, with decisions the request will not restate. Find it (`git log --diff-filter=D -- <area>`, or the `--stat` of the merge you pulled), read it first, and say which decisions you kept. Mirror case: reverting a file to its pre-feature version also reverts unrelated fixes made meanwhile; diff the two and keep what the feature did not own.
-
-**The same history read comes before proposing a fix for a regression.** When `git log -S` or blame shows the mechanism arrived with a recent rewrite, read the version before it: what the rewrite removed is the first, usually simplest, fix candidate.
+**Grep the history too, when the thing you are adding used to exist.** Restoring behaviour a recent rewrite removed (a link, badge, field, tracking parameter): the deleted implementation is the specification, with decisions the request will not restate. Find it (`git log --diff-filter=D -- <area>`, or the `--stat` of the merge you pulled), read it first, and say which decisions you kept. Mirror case: reverting a file to its pre-feature version also reverts unrelated fixes made meanwhile; diff the two and keep what the feature did not own. The same read comes before a regression fix: when `git log -S` or blame shows the mechanism arrived with a recent rewrite, what the rewrite removed is the first, usually simplest, fix candidate.
 
 **The same check applies before scripting against the project's own systems** (a sign-in, a fixture, a token, a test double). The project's test helpers hold the working sequence; read them before upstream docs. Each wrong guess costs a round and looks like a product bug (a redirect to sign-in, an empty render, a 401).
 
@@ -91,17 +87,11 @@ Never accept these shortcuts:
 | `any` type ("fix later") | Later never comes; `any` spreads |
 | Skip error handling ("can't fail") | Everything can fail |
 | Hardcode values ("just for now") | Hardcoded values become permanent |
-| TODO without a ticket | Dead code; ticket it or fix it now |
 | Copy-paste with tweaks | Duplication diverges; extract or accept repetition consciously |
 
 ## A noticed concern is a debt, not a thought
 
-A concern you noticed ("worth checking", "I'll note that") feels handled, and you will not reconsider it. Discharge it:
-
-- **A check you decided to run.** Run it then, or say you skipped it and why.
-- **A trade-off you decided to record.** Put it in the artifact (PR body, ticket, handover) when you notice it; a caveat that lives only in your reasoning reads as hidden when a reviewer finds it.
-
-"I'll come back to that" is a commitment with no scheduler behind it.
+What you skipped or did not check goes at the end of the reply (the ladder in `CLAUDE.md`). A trade-off on work that persists also goes in its artifact (PR body, ticket, handover) when you notice it: a caveat that lives only in the reply reads as hidden when a reviewer finds it.
 
 **Route the debt by ownership.** A concern about work the current task does not own goes where that work will be picked up (its ticket, its notes, the memory entry), not to the user; escalating it mid-task is scope drift. Housekeeping (tidying notes, indexes, docs) is where this bites. Raise it in conversation only when it blocks the current task or is time-critical, and verify it to the task's standard first.
 
@@ -163,9 +153,7 @@ A concern you noticed ("worth checking", "I'll note that") feels handled, and yo
 
 **Modifying an existing file is a different act from creating one, and the shell is the wrong default for it.** Heredocs and inline scripts suit new files, large payloads and batches. For a few lines in an existing file, prefer the editing tools, which fail loudly on an ambiguous or unmatched target; a shell rewrite fails *plausibly* (a capture group one line too far, the wrong one of two similar blocks, dropped closing lines), and a replacement that matches nothing exits cleanly and prints nothing. The target also goes stale between read and replace (an on-edit hook rewrote it, or you typed the old value from memory). Where the shell is right, address by line, snapshot first, read the result back, and treat "no output" as unproven. Either way, confirm the file still parses.
 
-**Never assume the shell's working directory — write paths that do not depend on it.** Whether a `cd` persists differs by harness. Use absolute paths, or `cd` in the same command; in a repo, `git -C <path>`. A command handed to the user needs the same. Where the cwd matters, print it.
-
-**zsh is not bash about variables, and the difference fails quietly.** An unquoted `$var` holding spaces is *not* word-split (`set -- $pair` yields one argument); use `${=var}`. `$name:x` applies a history modifier (`$2:rate` is `$2` with its extension stripped, then `ate`); brace every variable a colon follows: `${2}:rate`. When a scripted sweep returns identical readings for every case, check the loop variables first. A cleanup glob that may match nothing (`rm -f out-*.json`) cannot be quoted and aborts the whole line, and every step chained after it: use `find . -name 'out-*.json' -delete`, or put the run in a bash script.
+**zsh is not bash about variables, and the difference fails quietly.** An unquoted `$var` holding spaces is *not* word-split (`set -- $pair` yields one argument); use `${=var}`. When a scripted sweep returns identical readings for every case, check the loop variables first. A cleanup glob that may match nothing (`rm -f out-*.json`) cannot be quoted and aborts the whole line, and every step chained after it: use `find . -name 'out-*.json' -delete`, or put the run in a bash script.
 
 **A heredoc is only literal when its delimiter is quoted.** `<<EOF` runs backticks and substitutes `$name` in the body; write `<<'EOF'` whenever the body is meant verbatim.
 
@@ -175,8 +163,7 @@ A concern you noticed ("worth checking", "I'll note that") feels handled, and yo
 
 Applies whenever a number **or a verdict** decides whether a change is good: perf work, output quality, anything tuned against a metric, and any script that sweeps for a condition and reports what it found.
 
-- **Validate the metric before trusting it.** Run it on a known-good and a known-bad case first; a metric that cannot separate them is an opinion (smoothness metrics reward blurring, coverage metrics measure the wrong denominator).
-- **A checker is a metric.** A script reporting "absent", "no call sites remain", "nothing matched" is measuring: point it first at something you can see and confirm it says *present*. A clean report cannot distinguish "nothing is wrong" from "the check could not see".
+- **Validate the metric before trusting it, and a checker is a metric.** Run it on a known-good and a known-bad case first; a metric that cannot separate them is an opinion (smoothness metrics reward blurring, coverage metrics measure the wrong denominator). A script reporting "absent" or "nothing matched" is measuring too: point it first at something you can see and confirm it says *present*, since a clean report cannot distinguish "nothing is wrong" from "the check could not see".
 - **Search for something only your change could have produced.** Ordinary tokens already exist, so the search succeeds when nothing was rebuilt. Pick a string unique to the change and confirm the string it *replaced* is gone. Match the emitted form (build steps escape, rename, minify, split) and read the artifact the consumer actually loads.
 - **Establish that a movement is real before investigating its cause.** At small per-bucket counts, ±25% between adjacent days or segments is ordinary. Size the noise first, then hunt.
 - **An aggregate can be significant while every component of it is noise.** Split a headline result by the dimensions the change acts on, and by time. Components near the threshold that flip sign between adjacent periods are wobbles; an aggregate mixing populations the change treats differently conflates "did it work" with "did it cover the same ground".
