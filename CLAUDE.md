@@ -32,12 +32,30 @@ Model per phase: steps 1–2 run on Fable 5.2, steps 3–4 on Opus 5.5. Route su
 - **Scope**: only implement what was asked — no drive-by refactors, extra features, or unsolicited improvements. In an audit or report, "investigate X" adds a section to the report; a trial build, plan file or ticket is a separate ask. A tweak to one property of an element leaves its other properties as they were.
 - **Removal inferred is removal deferred**: when "make these match" or "align these" implies deleting behaviour the request never named, disable it in place instead: a flag, a guard, a test skipped beside its feature (where the project bans skipped tests, delete the test and rely on git history and the component's own tests). Delete-then-restore costs two rounds and takes the tests with it; a parked feature costs one line to revive. The most common trigger is a design comp: an existing element the mockup does not show is out of frame, not out of scope. Delete only what was named.
 - **Repo boundaries**: crossing into a different repository than the one in play is a decision point requiring its own sign-off; a "go ahead" in repo A does not authorize writing in repo B. Analyze/read across repos freely, but before creating branches, worktrees or commits in a second repo, present the concrete diff/plan and hand it off for the user to run there.
-- **Minimal fix**: for bugs, find the root cause and state the smallest possible change first. Expand scope only if the minimal fix is provably insufficient. Never introduce new abstractions or files as part of a bug fix unless asked.
 - **Decisions**: ask before making architectural choices — never silently pick a pattern, library, or approach.
 - **Testing**: write tests when implementing a feature or fixing a bug.
 - **User's environment**: the applications the user is running are not your test environment. Scripting a GUI app they have open (retargeting a browser tab, sending keystrokes, opening documents) changes their screen now and can discard unsaved work. Drive an instance you launched yourself; if only their real application will do, ask first and say what it will do to their session.
 - **Cost**: warn before any change that increases costs (new cloud resources, paid services, upgraded tiers).
 - **Questions**: one clarifying question per turn, lead with your recommendation. See `rules/communication.md`.
+
+## Smallest complete change
+
+Before you write code, read the task and the code it touches. List every place the change must reach: callers, tests, fixtures, config, exports. That list is the scope. Extra features are not.
+
+Take the first option that fully works:
+
+1. Does it need to exist? Skip what nobody asked for, and name it in one line.
+2. Is it already in this codebase? Use it the way the surrounding code does.
+3. Does the standard library or the platform do it? Use it, unless the project has its own: a house component beats a native widget.
+4. Does an installed dependency do it? Use it. Do not add a dependency for a few lines.
+5. Can it be one line that reads at a glance? Write one line.
+6. Otherwise, write the minimum code that works.
+
+Be lazy about the solution, never about the change: finish every caller, test and fixture the change breaks. Add no abstraction, wrapper, option or "for later" code that nobody asked for. Keep the structure the codebase already has. For a bug, grep every caller first, then fix the root cause once, in the shared code. Code you move keeps its error handling and validation. Between options of equal size, take the one that is correct on edge cases.
+
+Never cut validation at trust boundaries, error handling that prevents data loss, security, accessibility, or anything the user asked for.
+
+End the reply with what you skipped or did not check, and any risk. A shortcut with a known limit goes there, not in a code comment.
 
 ## Security
 
