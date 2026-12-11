@@ -32,7 +32,7 @@ For each finding, propose the *cheapest durable fix*, preferring mechanical over
 5. **No fix** — genuinely one-off; say so and don't add config noise. A rule nobody needed twice is bloat.
 6. **Retire or merge** — if the misstep came from a rule that is stale, contradicted elsewhere, or now enforced by a hook, delete it or fold it into the rule it duplicates. Removing a rule is a fix, not a loss.
 
-**Every rule edit pays for itself.** `CLAUDE.md` and the always-loaded `rules/` files share a 100k-character budget, and every character loads into every session. Before proposing a rule edit, run `bash tests/instruction-budget.test.sh` in the config repo and put the headroom in the table. A fix that adds text names the text it tightens or retires in the same change; "the budget has room" is not a reason to grow it.
+**Every rule edit pays for itself.** `CLAUDE.md` and the always-loaded `rules/` files share a 92k-character budget, and every character loads into every session. Before proposing a rule edit, run `bash tests/instruction-budget.test.sh` in the config repo and put the headroom in the table. A fix that adds text names the text it tightens or retires in the same change; "the budget has room" is not a reason to grow it.
 
 ## 4. Apply
 
