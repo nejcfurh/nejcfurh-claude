@@ -157,6 +157,35 @@ zero_tests_exit0_escalates() {
 }
 check "a scoped line that exits 0 with zero tests escalates to its full suite" zero_tests_exit0_escalates
 
+no_affected_tests_escalates() (
+  rm -f "$out"/*
+  write_plan "test${T}echo full > $out/which${T}echo 'No affected test files found, exiting with code 0'"
+  o=$(run)
+  [ $? -eq 0 ] && [ "$(cat "$out/which")" = "full" ] \
+    && printf '%s\n' "$o" | grep -q 'ESCALATE'
+)
+check "the 'no affected test files' wording escalates too" no_affected_tests_escalates
+
+second_suite_without_related_tests_stays_scoped() (
+  rm -f "$out"/*
+  write_plan "test${T}echo unit-full${T}echo '      Tests  12 passed (12)'" \
+    "test${T}echo full > $out/which${T}echo 'No affected test files found, exiting with code 0'"
+  o=$(run)
+  [ $? -eq 0 ] && [ ! -e "$out/which" ] && printf '%s\n' "$o" | grep -q '=== NONE'
+)
+check "a suite with no related tests stays scoped when another suite tested the change" \
+  second_suite_without_related_tests_stays_scoped
+
+second_suite_failing_empty_still_escalates() {
+  rm -f "$out"/*
+  write_plan "test${T}echo unit-full${T}echo '      Tests  12 passed (12)'" \
+    "test${T}echo full > $out/which${T}echo 'No test files found'; exit 1"
+  run >/dev/null
+  [ "$(cat "$out/which" 2>/dev/null)" = "full" ]
+}
+check "an empty suite that exits non-zero still escalates beside a tested one" \
+  second_suite_failing_empty_still_escalates
+
 counted_tests_pass() {
   rm -f "$out"/*
   write_plan "test${T}echo 'Tests: 3 passed, 3 total'"

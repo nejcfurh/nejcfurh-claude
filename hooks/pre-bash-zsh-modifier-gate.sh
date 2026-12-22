@@ -2,18 +2,24 @@
 # PreToolUse (Bash): two zsh traps that bash does not have. One script, so the
 # check costs one process on every Bash call instead of two.
 #
-# 1. BLOCK an unquoted word that zsh is certain to reject before anything runs
-#    past it:
+# 1. REWRITE an unquoted word that zsh is certain to reject before anything runs
+#    past it, by escaping the characters zsh would expand:
 #      - an option with a glob after "=", such as --include=*.ts. zsh globs the
 #        whole word, no file is named "--include=…", and the command aborts with
 #        "no matches found". This was 396 failed calls in 30 days of transcripts.
 #      - a word starting with "==", such as `echo ====` or `[ a == b ]`. zsh
 #        reads "=word" as "the path of command word", finds none, and aborts with
 #        "= not found". 84 failed calls in the same 30 days.
-#    A block costs nothing that would have run: zsh fails on these anyway, but
-#    only after the steps before them in the same line have run. The fix is to
-#    quote the word. A bare "=" and "=cmd" are valid zsh and are left alone, as
-#    is "==" inside [[ ]] or (( )), where zsh does not expand it.
+#    The escaped word reaches the program as the literal text, which is what
+#    bash passes for an unmatched glob. This was a block first: it fired about
+#    ten times a day for a month and the habit did not change, so each one cost
+#    a round trip and taught nothing. The rewrite sets no permission decision,
+#    so permission rules still judge the rewritten command. A bare "=" and
+#    "=cmd" are valid zsh and are left alone, as are "==" and patterns inside
+#    [[ ]] or (( )), where zsh does not expand them.
+#    It still BLOCKS where a rewrite could change the meaning or cannot be
+#    proven: a command with a `case`, whose patterns look like glob words, and
+#    any result the same check still rejects.
 #
 # 2. WARN when an unbraced parameter is directly followed by ":" and a letter,
 #    such as "$REF:lib/x.ts". zsh reads ":<letter>" as a history modifier and
@@ -64,24 +70,42 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 # --- 1. block ---------------------------------------------------------------
 
 # Prints "glob<TAB>word" or "eq<TAB>word" for the first unquoted word zsh will
-# reject, or nothing. A character state machine, because only it knows whether
+# reject, or nothing. With `fix`, prints the whole command with a backslash
+# before each character zsh would expand in every such word. A character state machine, because only it knows whether
 # a "*" or "==" is code or data. Each word is built twice: `tok` holds the text,
 # `u` the same text with every quoted or escaped character replaced by "_", so
 # a test on `u` sees only what zsh would expand.
-zsh_rejects() {
-  awk '
+zsh_rejects() { # zsh_rejects [fix]
+  # Bytes, not characters: macOS awk aborts on some multibyte text, and every
+  # character the machine tests is ASCII.
+  LC_ALL=C awk -v mode="${1:-}" '
+    # Escape the live expansion characters of this word after offset "from".
+    function mark(from,   k) {
+      for (k = 1; k <= nlive; k++) if (liveat[k] > from) esc[livepos[k]] = 1
+    }
     function flush(   eqi) {
       if (!have) return
       if (tok == "[[") incond = 1
       else if (tok == "]]") incond = 0
-      else if (!found && !incond && !noeq && u ~ /^==/) { found = "eq\t" tok }
-      else if (!found && !noglob && tok ~ /^-[^=]*=/) {
-        eqi = index(tok, "=")
-        if (substr(u, eqi + 1) ~ /[*?[]/) found = "glob\t" tok
+      else if (!incond && !noeq && u ~ /^==/) {
+        if (!found) found = "eq\t" tok
+        esc[eqpos] = 1
+        if (!noglob) mark(0)
       }
-      tok = ""; u = ""; have = 0
+      else if (!incond && !noglob && tok ~ /^-[^=]*=/) {
+        eqi = index(tok, "=")
+        if (substr(u, eqi + 1) ~ /[*?[]/) {
+          if (!found) found = "glob\t" tok
+          mark(eqi)
+        }
+      }
+      tok = ""; u = ""; have = 0; nlive = 0
     }
-    function add(c, quoted) { tok = tok c; u = u (quoted ? "_" : c); have = 1 }
+    function add(c, quoted) {
+      if (tok == "") eqpos = i
+      tok = tok c; u = u (quoted ? "_" : c); have = 1
+      if (!quoted && c ~ /[*?[]/) { nlive++; livepos[nlive] = i; liveat[nlive] = length(tok) }
+    }
     BEGIN { RS = "\001" }
     {
       s = $0; n = length(s); st = 0; nhd = 0; hdi = 0
@@ -159,16 +183,43 @@ zsh_rejects() {
         add(c, 0)
       }
       flush()
-      if (found) print found
+      if (mode != "fix") { if (found) print found; next }
+      from = 1
+      for (i = 1; i <= n; i++) if (i in esc) {
+        printf "%s\\", substr(s, from, i - from); from = i
+      }
+      printf "%s", substr(s, from)
     }
   '
 }
 
+# Prints the corrected command, or fails where a rewrite is not provably the
+# same command: `case` patterns are matched by the shell, so escaping one would
+# silently stop it matching.
+zsh_fix() (
+  printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_-])case([^[:alnum:]_-]|$)' && return 1
+  out=$(printf '%s' "$cmd" | zsh_rejects fix) || return 1
+  [ -n "$out" ] && [ "$out" != "$cmd" ] || return 1
+  [ -z "$(printf '%s' "$out" | zsh_rejects)" ] || return 1
+  printf '%s' "$out"
+)
+
+# The whole tool input goes back, so the description, timeout and sandbox flag
+# survive: updatedInput replaces the input, it does not merge.
+emit_rewrite() { # emit_rewrite <command> [warning]
+  printf '%s' "$payload" | jq -c --arg cmd "$1" --arg warn "${2:-}" '
+    {hookSpecificOutput: ({hookEventName: "PreToolUse",
+      updatedInput: (.tool_input | .command = $cmd)}
+      + (if $warn == "" then {} else {additionalContext: $warn} end))}'
+}
+
+fixed=""
 if [ -z "${SKIP_BASH_ZSH_GLOB_GATE:-}" ]; then
   case "$cmd" in
     *'=*'* | *'=?'* | *'=['* | *'=='*)
       hit=$(printf '%s' "$cmd" | zsh_rejects)
-      if [ -n "$hit" ]; then
+      [ -n "$hit" ] && fixed=$(zsh_fix)
+      if [ -n "$hit" ] && [ -z "$fixed" ]; then
         kind=${hit%%	*}
         word=${hit#*	}
         HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/record-gate-block.sh"
@@ -197,7 +248,7 @@ fi
 
 case "$cmd" in
   *'$'*:*) : ;;
-  *) exit 0 ;;
+  *) [ -n "$fixed" ] && emit_rewrite "$fixed"; exit 0 ;;
 esac
 
 # Drop the body of a here-document whose delimiter is quoted: zsh passes it on
@@ -226,17 +277,22 @@ unquoted=$(printf '%s\n' "$cmd" | awk '
 ' | sed "s/'[^']*'//g")
 
 match=$(printf '%s' "$unquoted" | grep -oE '\$([A-Za-z_][A-Za-z0-9_]*|[0-9]):[aAcehlPqQrstux]' | head -n1)
-[ -n "$match" ] || exit 0
+[ -n "$match" ] || { [ -n "$fixed" ] && emit_rewrite "$fixed"; exit 0; }
 
 name=${match%%:*}
 # shellcheck source=hooks/hook-output-lib.sh
 . "$(dirname "$0")/hook-output-lib.sh"
 # printf, not a heredoc: bash writes a heredoc to a temp file, and where that
 # file cannot be created the warning vanishes without an error.
-printf '%s\n' \
+warning=$(printf '%s\n' \
   "[zsh-modifier] This command expands ${match}… — zsh reads \":${match##*:}\" after an" \
   "unbraced parameter as a history modifier and rewrites the value (\":l\" lowercases," \
   "\":h\" takes the head, \":a\" makes it absolute), even inside double quotes. Brace the" \
   "name — \"\${${name#\$}}:…\" — or spell the value out. If this text runs under bash or" \
-  "sits in a quoted heredoc, ignore this." | hook_warn PreToolUse
+  "sits in a quoted heredoc, ignore this.")
+if [ -n "$fixed" ]; then
+  emit_rewrite "$fixed" "$warning"
+else
+  printf '%s\n' "$warning" | hook_warn PreToolUse
+fi
 exit 0

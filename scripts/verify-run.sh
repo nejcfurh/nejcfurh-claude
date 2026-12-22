@@ -205,16 +205,37 @@ done
 
 failed=0
 # Runner output that means "zero tests ran" (vitest, jest, pytest).
-no_tests_re='No test files found|No tests found|Tests:[[:space:]]+0 total|no tests ran'
+no_tests_re='No (affected )?test files found|No tests found|Tests:[[:space:]]+0 total|no tests ran'
+# Runner output that means at least one test ran and passed.
+some_ran_re='(^|[^0-9.])[1-9][0-9]* passed|passed:[[:space:]]*[1-9]'
+statuses=()
+change_tested=""
 i=0
 while [ "$i" -lt "${#cmds[@]}" ]; do
-  if wait "${pids[$i]}"; then status=PASS; else status=FAIL; fi
+  if wait "${pids[$i]}"; then statuses[i]=PASS; else statuses[i]=FAIL; fi
+  case "${labels[$i]}" in
+    test*)
+      [ "${statuses[$i]}" = "PASS" ] && ! grep -qE "$no_tests_re" "$log_dir/$i.out" \
+        && grep -qE "$some_ran_re" "$log_dir/$i.out" && change_tested=1
+      ;;
+  esac
+  i=$((i + 1))
+done
+i=0
+while [ "$i" -lt "${#cmds[@]}" ]; do
+  status="${statuses[$i]}"
   # A runner that found no related test for a changed code file has not
   # tested it: run that runner's full suite instead of calling it a pass.
   # An exit 0 with the same report (a no-tests flag in the runner's own
   # config) is the same nothing, so it escalates too.
   none_ran=""
   case "${labels[$i]}" in test*) grep -qE "$no_tests_re" "$log_dir/$i.out" && none_ran=1 ;; esac
+  # Another suite did test this change (unit tests ran, no integration test
+  # imports the file): the full run of this one would add minutes, not evidence.
+  if [ -n "$none_ran" ] && [ -n "${fulls[$i]}" ] && [ "$status" = "PASS" ] && [ -n "$change_tested" ]; then
+    echo "=== NONE ${labels[$i]}: no related tests in this suite; another test line covered the change"
+    none_ran=""
+  fi
   if [ -n "$none_ran" ] && [ -n "${fulls[$i]}" ]; then
     echo "=== ESCALATE ${labels[$i]}: runner found no related tests — running the full suite"
     labels[i]="test (full, escalated)"
