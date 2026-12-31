@@ -73,7 +73,7 @@ A session retro sees one session's blocks. This pass reads every block since the
    ```
 
    The first line is the date the history starts. A history a few weeks long cannot show that a gate never fires.
-2. **List what can appear.** `grep -l record-gate-block.sh hooks/pre-*gate.sh` in this repo gives the gates that record. A hook missing from that list shows zero because it never writes, not because it never fires — say which ones those are.
+2. **List what can appear.** `grep -l record-gate-block.sh hooks/pre-*gate.sh` in this repo gives the gates that record. A hook missing from that list shows zero because it never writes, not because it never fires — say which ones those are. Add `auto-mode-denial` to the list: it is no gate of this repo but the harness's auto-mode classifier refusing a call, recorded by `hooks/auto-mode-denial.sh`.
 3. **Read it.**
    - **A gate near the top** blocks the same mistake again and again. Fix the producer — the skill, rule or habit that emits the blocked command — not the gate. The gate is working.
    - **A recording gate with zero blocks** over a long history is a candidate to retire, never a deletion: it may be a deterrent that works, or its failure class may be gone. Report it with the history's start date and let the user decide.
