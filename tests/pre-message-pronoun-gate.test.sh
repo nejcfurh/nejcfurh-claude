@@ -12,6 +12,7 @@ SUT="$SCRIPT_DIR/../hooks/pre-message-pronoun-gate.sh"
 work=$(mktemp -d "${TMPDIR:-/tmp}/hooktest-pronoun.XXXXXX") || exit 1
 work=$(cd "$work" && pwd)
 export PRONOUN_GATE_STATE_DIR="$work/state"
+export GATE_BLOCK_STATE_DIR="$work/blocks" GATE_BLOCK_HISTORY_FILE="$work/history.tsv"
 
 pass=0
 fail=0

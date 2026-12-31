@@ -38,6 +38,7 @@ stub=$(mktemp -d "${TMPDIR:-/tmp}/ghstub.XXXXXX")
 printf '#!/bin/sh\nexit 1\n' > "$stub/gh"
 chmod +x "$stub/gh"
 export PATH="$stub:$PATH"
+export GATE_BLOCK_STATE_DIR="$stub/blocks" GATE_BLOCK_HISTORY_FILE="$stub/history.tsv"
 
 repo=$(mktemp -d "${TMPDIR:-/tmp}/hooktest.XXXXXX")
 git init -q -b feat/x "$repo" >/dev/null 2>&1

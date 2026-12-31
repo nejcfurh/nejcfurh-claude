@@ -28,7 +28,7 @@ check() { # check <name> <command…> — passes when the command exits 0
 }
 
 state=$(mktemp -d "${TMPDIR:-/tmp}/hooktest.XXXXXX")
-export GATE_BLOCK_STATE_DIR="$state"
+export GATE_BLOCK_STATE_DIR="$state" GATE_BLOCK_HISTORY_FILE="$state/history.tsv"
 
 payload='{"session_id":"sess-abc123","tool_input":{"command":"git push"}}'
 
