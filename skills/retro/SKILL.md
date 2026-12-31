@@ -97,6 +97,16 @@ Two more histories, both never pruned. `~/.claude/state/skill-use-history.tsv` h
 
    The last three give the revert rate in this repo: commits and reverts in the last 30 days, and reverts in the 30 days before. The pattern catches git's own `Revert "…"` and a conventional `revert:` or `revert(scope):`.
 
+   Then the slowest `/verify-done` checks. `verify-run.sh` keeps one history per repository, in its git directory (`date<TAB>repo<TAB>check<TAB>seconds<TAB>result`), so run this in each repository whose gate feels slow:
+
+   ```bash
+   v="$(git rev-parse --git-common-dir)/verify-run-history.tsv"
+   head -1 "$v" | cut -f1
+   cut -f3,4 "$v" | sort -t "$(printf '\t')" -k2,2nr | head -20
+   ```
+
+   Name each check that recurs near the top with its usual and longest seconds. A single slow run can be machine load, not the check.
+
 2. **Find the skills that never run.** List `skills/*/` in this repo and mark each one absent from the history. As in §5, a short history cannot show that a skill is unused: give its start date.
 3. **Read it.**
    - **A skill with zero runs** over months is a candidate to retire or merge, never a deletion. Report it and let the user decide.
