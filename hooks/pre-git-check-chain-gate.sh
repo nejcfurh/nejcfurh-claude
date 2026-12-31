@@ -13,7 +13,7 @@
 # safe, `pipefail` makes a pipe safe, and `check || exit 1` is an explicit guard.
 # A check that only appears after the git command is not this mistake.
 #
-# Bypass: '!'-prefix the command, or export SKIP_CHECK_CHAIN_GATE=1.
+# Bypass: the user runs the command in their own Terminal tab, or exports SKIP_CHECK_CHAIN_GATE=1.
 
 set -u
 
@@ -104,6 +104,6 @@ check_cmd=${verdict#*$'\t'}
   echo "which ignores the check's exit status — a failing check still commits."
   echo "Fix: join every step from the check to the git command with &&, or run"
   echo "the check on its own, read its result, then commit in the next command."
-  echo "Bypass (human-only): '!'-prefix the command, or export SKIP_CHECK_CHAIN_GATE=1."
+  echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_CHECK_CHAIN_GATE=1."
 } >&2
 exit 2

@@ -31,7 +31,7 @@ block() { # block <default-branch>
   {
     echo "Blocked: this push targets '$1' — the repo's default branch."
     echo "Push a feature branch and open a PR instead."
-    echo "Bypass (human-only): '!'-prefix the command, or export SKIP_PUSH_BRANCH_GATE=1 in your shell."
+    echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_PUSH_BRANCH_GATE=1 in their shell."
   } >&2
   exit 2
 }

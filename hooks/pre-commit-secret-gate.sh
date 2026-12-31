@@ -36,7 +36,7 @@ block() { # block <details…>
     printf '%s\n' "$@"
     echo ""
     echo "Remove the secret (and rotate it if it was ever real), then commit again."
-    echo "Bypass (human-only): '!'-prefix the command, or export SKIP_SECRET_GATE=1 in your shell."
+    echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_SECRET_GATE=1 in their shell."
   } >&2
   exit 2
 }

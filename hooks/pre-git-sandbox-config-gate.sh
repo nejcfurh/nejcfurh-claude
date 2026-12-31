@@ -55,7 +55,7 @@ block() { # block <what> <consequence>
     echo "Blocked: $1 writes .git/config, which the command sandbox denies."
     echo "$2"
     echo "Fix: re-run this exact command with dangerouslyDisableSandbox: true."
-    echo "Bypass (human-only): '!'-prefix the command, or export SKIP_GIT_SANDBOX_CONFIG_GATE=1."
+    echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_GIT_SANDBOX_CONFIG_GATE=1."
   } >&2
   exit 2
 }
