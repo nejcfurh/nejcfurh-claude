@@ -32,13 +32,30 @@ if git_commit_reuses_message "${GIT_CMD_ARGS[0]}"; then
 fi
 
 # --- Extract the commit subject ----------------------------------------------
-subject=""
-if printf '%s\n' "$cmd" | grep -q '<<'; then
-  # Heredoc message: subject is the first line after the heredoc marker.
-  subject=$(printf '%s\n' "$cmd" | awk 'found { print; exit } /<</ { found = 1 }')
-else
-  subject=$(git_commit_message "${GIT_CMD_ARGS[0]}")
-fi
+# Read from the invocation's own arguments: a heredoc elsewhere on the command
+# (a script, a file body) says nothing about the commit.
+subject=$(git_commit_message "${GIT_CMD_ARGS[0]}")
+case "$subject" in
+  '$('*'<<'*)
+    # -m "$(cat <<EOF …)": the tokenizer joined the lines, so the subject starts
+    # right after the delimiter.
+    subject=$(printf '%s\n' "$subject" \
+      | sed -E "s/^[^<]*<<-?[[:space:]]*['\"\\\\]?[A-Za-z0-9_.-]+['\"]?[[:space:]]+//")
+    ;;
+  "")
+    # -F - reads the heredoc on the commit's own line; -F <file> may name a file
+    # that a heredoc on this command writes.
+    msgfile=$(printf '%s\n' "${GIT_CMD_ARGS[0]}" | awk '
+      want { print; exit }
+      /^(-[a-zA-Z]*F|--file)$/ { want = 1; next }
+      /^--file=/ { sub(/^--file=/, ""); print; exit }
+      /^-[a-zA-Z]*F./ { sub(/^-[a-zA-Z]*F/, ""); print; exit }')
+    [ "$msgfile" = "-" ] && msgfile="commit"
+    [ -n "$msgfile" ] && subject=$(printf '%s\n' "$cmd" | KEY="$msgfile" awk '
+      found { sub(/^\t+/, ""); print; exit }
+      /(^|[^<])<<([^<]|$)/ && index($0, ENVIRON["KEY"]) { found = 1 }')
+    ;;
+esac
 
 # Extraction failed -> never block on a parse failure.
 [ -n "$subject" ] || exit 0

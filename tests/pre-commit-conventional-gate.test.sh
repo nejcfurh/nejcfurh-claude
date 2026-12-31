@@ -73,6 +73,59 @@ did some things
 EOF
 )"'
 
+run_case "tab-stripped heredoc invalid subject blocked" 2 \
+  'git commit -m "$(cat <<-\EOF
+	did some things
+	EOF
+)"'
+
+# A heredoc that feeds another command says nothing about the commit subject.
+run_case "heredoc of an earlier command, valid -m allowed" 0 \
+  'python3 - <<'\''EOF'\''
+def sub(p, a, b):
+EOF
+git commit -m "docs(x): name the tab"'
+run_case "heredoc of a later command, valid -m allowed" 0 \
+  'git commit -m "docs(x): name the tab" && cat > body.md <<'\''EOF'\''
+## Summary
+EOF'
+run_case "heredoc of an earlier command, valid heredoc message allowed" 0 \
+  'cat > body.md <<'\''EOF'\''
+## Summary
+EOF
+git commit -m "$(cat <<'\''EOF'\''
+fix(core): handle empty diff
+EOF
+)"'
+run_case "valid-looking heredoc of another command, bad -m blocked" 2 \
+  'cat > body.md <<'\''EOF'\''
+feat: ok
+EOF
+git commit -m "wip stuff"'
+run_case "message mentioning << is read as text" 0 \
+  'git commit -m "fix: read <<EOF bodies
+as data"'
+
+# The message can come from a heredoc without -m.
+run_case "-F - heredoc with bad subject blocked" 2 \
+  'git commit -F - <<'\''EOF'\''
+wip stuff
+EOF'
+run_case "-F - heredoc with valid subject allowed" 0 \
+  'git commit -F - <<'\''EOF'\''
+feat: ok
+EOF'
+run_case "-F file written by a heredoc, bad subject blocked" 2 \
+  'cat > "$TMPDIR/msg" <<'\''EOF'\''
+wip stuff
+EOF
+git commit -F "$TMPDIR/msg"'
+run_case "-F file, heredoc writes another file allowed" 0 \
+  'cat > body.md <<'\''EOF'\''
+## Summary
+EOF
+git commit --file=msg.txt'
+
 run_case "non-commit command ignored" 0 \
   'git status'
 
