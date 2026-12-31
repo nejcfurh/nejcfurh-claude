@@ -43,7 +43,7 @@ block() {
     echo "Blocked: $1"
     echo "This git meta-option can run arbitrary commands or read files outside"
     echo "the repo, bypassing the subcommand gates and Read denies."
-    echo "Bypass (human-only): '!'-prefix the command, or export SKIP_GIT_META_GATE=1 in your shell."
+    echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_GIT_META_GATE=1 in their shell."
   } >&2
   exit 2
 }

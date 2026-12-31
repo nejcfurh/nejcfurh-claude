@@ -57,7 +57,7 @@ block() { # block <target> <repo>
     echo ""
     echo "Fix: work in your own checkout — git worktree add <path> <branch> — or"
     echo "commit/stash the changes first if they are genuinely yours."
-    echo "Bypass (human-only): '!'-prefix the command, or export SKIP_GIT_BRANCH_SWITCH_GATE=1."
+    echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_GIT_BRANCH_SWITCH_GATE=1."
   } >&2
   exit 2
 }

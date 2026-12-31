@@ -144,7 +144,7 @@ if [ "$rc" -ne 0 ]; then
     echo ""
     echo "Fix the failing tests, then create the PR again."
     echo "Prefer /verify-done: a READY verdict records a marker this gate trusts, so tests are not re-run here."
-    echo "Bypass (human-only): '!'-prefix the command, or export SKIP_PR_TEST_GATE=1 in your shell."
+    echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_PR_TEST_GATE=1 in their shell."
   } >&2
   exit 2
 fi

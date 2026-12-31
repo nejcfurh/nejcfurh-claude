@@ -64,6 +64,6 @@ fi
   echo "  Types:    feat fix refactor perf docs style test build ci chore deps security revert"
   echo "  Example:  feat(auth): add passwordless login"
   echo ""
-  echo "Bypass (human-only): '!'-prefix the command, or export SKIP_CONVENTIONAL_GATE=1 in your shell."
+  echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_CONVENTIONAL_GATE=1 in their shell."
 } >&2
 exit 2

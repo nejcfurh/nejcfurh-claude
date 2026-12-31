@@ -82,7 +82,7 @@ fi
 "$(dirname "$0")/record-gate-block.sh" "pre-merge-gate" "$payload" 2>/dev/null || true
 {
   echo "Blocked: merging PRs is reserved for the user — never merge on their behalf."
-  echo "Hand them the exact command to run instead (with the '!' prefix in the prompt)."
-  echo "Bypass (human-only): '!'-prefix the command, or export SKIP_MERGE_GATE=1 in your shell."
+  echo "Hand them the exact command to run instead, in their own Terminal tab."
+  echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_MERGE_GATE=1 in their shell."
 } >&2
 exit 2

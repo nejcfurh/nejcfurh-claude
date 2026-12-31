@@ -50,6 +50,6 @@ done
   echo "marker does not exist yet when the push gate checks for it — this form"
   echo "can never pass, and fails as a confusing 'no fresh pass' error."
   echo "Fix: run the recorder as its own command, then push in the next one."
-  echo "Bypass (human-only): '!'-prefix the command, or export SKIP_MARKER_CHAIN_GATE=1."
+  echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_MARKER_CHAIN_GATE=1."
 } >&2
 exit 2

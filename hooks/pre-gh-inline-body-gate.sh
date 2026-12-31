@@ -67,7 +67,7 @@ pass the file:
   gh pr create --title "<title>" --body-file <path>
 
 Use the session scratchpad or $TMPDIR for <path>. Single-line --body values pass.
-Bypass (human-only): '!'-prefix the command, or export SKIP_GH_INLINE_BODY_GATE=1.
+Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_GH_INLINE_BODY_GATE=1.
 MSG
 
 exit 2

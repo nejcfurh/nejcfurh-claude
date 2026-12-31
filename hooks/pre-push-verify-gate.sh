@@ -77,6 +77,6 @@ fi
   echo "Blocked: no fresh /verify-done pass for this repo (marker $reason)."
   echo "Run /verify-done — a READY verdict records the pass — then push."
   echo "Note: editing any file after a pass invalidates it; re-run /verify-done."
-  echo "Bypass (human-only): '!'-prefix the command, or export SKIP_VERIFY_GATE=1 in your shell."
+  echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_VERIFY_GATE=1 in their shell."
 } >&2
 exit 2

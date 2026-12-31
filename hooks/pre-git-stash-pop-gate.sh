@@ -62,7 +62,7 @@ block() { # block <action> <repo>
     echo "Fix: read the list, then name the entry — git stash $1 'stash@{0}'."
     echo "If you meant to undo a 'git stash push' of your own, check it actually"
     echo "created one: a pathspec matching nothing tracked stashes nothing."
-    echo "Bypass (human-only): '!'-prefix the command, or export SKIP_GIT_STASH_POP_GATE=1."
+    echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_GIT_STASH_POP_GATE=1."
   } >&2
   exit 2
 }

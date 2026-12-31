@@ -76,6 +76,6 @@ BLOCKED: AI attribution in text this gh command publishes.
 This user publishes PRs, issues and comments without AI attribution: no
 Co-Authored-By trailer naming Claude or Anthropic, no "Generated with Claude"
 footer, in the title, the body or the body file. Remove it and retry.
-Bypass (human-only): '!'-prefix the command, or export SKIP_AI_ATTRIBUTION_GATE=1.
+Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_AI_ATTRIBUTION_GATE=1.
 MSG
 exit 2

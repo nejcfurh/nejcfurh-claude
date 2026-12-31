@@ -79,6 +79,6 @@ count=$(printf '%s\n' "$foreign" | wc -l | tr -d '[:space:]')
   printf '%s\n' "$foreign" | head -10
   echo ""
   echo "Review the outgoing range and rebase the strays away before pushing."
-  echo "Bypass (human-only): '!'-prefix the command, or export SKIP_PUSH_AUTHOR_GATE=1 in your shell."
+  echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_PUSH_AUTHOR_GATE=1 in their shell."
 } >&2
 exit 2

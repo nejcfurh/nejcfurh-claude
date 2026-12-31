@@ -137,6 +137,6 @@ hits=$(leak_scan --repo "$repo_root" "$scan_text")
   echo ""
   leak_block_explainer
   echo ""
-  echo "Bypass (human-only): '!'-prefix the command, or export SKIP_LEAK_GATE=1 in your shell."
+  echo "Bypass (human-only): the user runs the command in their own Terminal tab, or exports SKIP_LEAK_GATE=1 in their shell."
 } >&2
 exit 2
