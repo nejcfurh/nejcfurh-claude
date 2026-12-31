@@ -25,6 +25,8 @@ for field in "$@"; do
 done
 
 history="${PAPERCUT_HISTORY_FILE:-$HOME/.claude/state/papercuts.tsv}"
-mkdir -p "$(dirname "$history")" || exit 1
-printf '%s\n' "$line" >>"$history" || exit 1
+if ! { mkdir -p "$(dirname "$history")" && printf '%s\n' "$line" >>"$history"; }; then
+  echo "log-papercut.sh: not logged, cannot write $history. If this ran in the command sandbox, run the same command again with the sandbox off." >&2
+  exit 1
+fi
 printf 'logged: %s\n' "$line"

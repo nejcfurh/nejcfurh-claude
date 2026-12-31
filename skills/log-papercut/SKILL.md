@@ -29,7 +29,7 @@ Record the attempt and the check, never a verdict ("cannot do X"): a capability 
 
 ## 2. Log it
 
-Run the logger with exactly five arguments, each one plain sentence:
+Run the logger with the sandbox off (`dangerouslyDisableSandbox: true`), because the sandbox denies writes to `~/.claude/state`. Make it a command of its own, so nothing else runs outside the sandbox. Pass exactly five arguments, each one plain sentence:
 
 ```bash
 bash "$HOME/.claude/scripts/log-papercut.sh" \
@@ -50,4 +50,5 @@ The script prints the line it wrote. Check it shows your five fields, mention th
 | --- | --- |
 | `usage:` error | You passed a number of arguments other than five. Quote each field. |
 | `every field needs text` | A field was empty. Write `unknown` instead. |
+| `not logged, cannot write` | The command ran in the sandbox. Run the same command with the sandbox off. If that is refused, tell the user and continue the task. |
 | `No such file` for the script | The config is not installed in `~/.claude`. Tell the user and skip logging. |
