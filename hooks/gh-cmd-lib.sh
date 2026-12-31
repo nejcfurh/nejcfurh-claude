@@ -50,22 +50,27 @@ gh_cmd_scrub_heredocs() {
   '
 }
 
-# gh_cmd_unquote <command> [blank]: the command as the shell runs it, for a gate
+# gh_cmd_unquote <command> [blank|inline]: the command as the shell runs it, for a gate
 # that looks for a word a quote can hide. A quoted span that is one plain word loses
 # its quotes, so `git "pull"` reads as `git pull` and `-m"x"` as `-mx`; every other
 # span stays quoted, or is emptied with `blank`. A command that a span or a heredoc
 # runs is written out on lines of its own ahead of the text: `$(…)` and a backtick
 # span, in double quotes or not, the script of `sh -c`, a body fed to a shell.
 # Other heredoc bodies and comments go, and backslash-continued lines are
-# joined. One left-to-right pass, as the shell reads it, so an apostrophe inside
-# double quotes, after a backslash or in a comment opens no span. Without perl it
-# falls back to the heredoc scrub, with the quoted spans deleted for `blank`.
+# joined. With `inline` a command that a span runs is written as a `( … )` group at
+# the end of the simple command holding it, for a reader that tracks `cd`, and
+# continued lines stay. One left-to-right pass, as the shell reads it, so an
+# apostrophe inside double quotes, after a backslash or in a comment opens no span.
+# Without perl it falls back to the heredoc scrub, with the quoted spans deleted
+# for `blank`.
 gh_cmd_unquote() {
   # shellcheck disable=SC2016
   printf '%s' "$1" | perl -0777 -e '
-    my $blank = shift;
+    my $mode = shift;
+    my $blank = $mode eq "blank";
+    my $inline = $mode eq "inline";
     my $defs = qr/(?(DEFINE)
-      (?<hd>  (?<!<)<<(?!<)-?[ \t]*["\x27\\]?(?<w>\w+)["\x27]?[^\n]*\n(?:[^\n]*\n)*?\t*\k<w>(?=\n|\)|\z) )
+      (?<hd>  (?<!<)<<(?!<)-?[ \t]*(?:\x27(?<w>[^\x27\n]+)\x27|"(?<w>[^"\n]+)"|\\?(?<w>\w[\w.-]*))[^\n]*\n(?:[^\n]*\n)*?\t*\k<w>(?=\n|\)|\z) )
       (?<sq>  \x27[^\x27]*+\x27 )
       (?<bt>  `(?:[^`\\]++|\\.)*+` )
       (?<sub> \$\((?!\() (?&in) \) )
@@ -84,19 +89,26 @@ gh_cmd_unquote() {
     sub unquote {
       my ($t) = @_;
       my ($out, @run) = ("");
+      # A shift inside (( … )) opens no heredoc: split it here, rejoin it on output.
+      1 while $t =~ s/(\(\((?:[^()<\n]|<(?!<)|\([^()\n]*\))*)<<(?=[^\n]*\)\))/$1<\0</g;
+      my $groups = sub { join("", map { "\n(" . unquote($_) . "\n)\n" } splice @run) };
       while ($t =~ /\G(?:(?<H>(?&hd))|(?<J>\\\n)|(?<C>(?<![^\s;&|(])\#[^\n]*)|(?<Q>(?&sq)|(?&dq))|(?<U>(?&sub)|(?&bt))|(?<O>\\.|[^\\\x27"<\#\$`]++|.))$defs/gsx) {
         my ($h, $j, $q, $u, $o) = @+{qw(H J Q U O)};
         if (defined $h) {
           my $after = substr($t, pos $t);
-          my ($quoted, $rest, $body) = $h =~ /^<<-?[ \t]*(["\x27\\]?)\w+["\x27]?([^\n]*)\n(.*?)[^\n]*\z/s;
+          my ($quoted, $rest, $body) = $h =~ /^<<-?[ \t]*(?|(\x27)[^\x27]+\x27|(")[^"]+"|(\\?)\w[\w.-]*)([^\n]*)\n(.*?)[^\n]*\z/s;
           my ($line) = $out =~ /([^\n]*)\z/;
           if ("$line $rest" =~ /(?:^|[^\w.\/-])(?:bash|sh|zsh|dash|ksh|source)(?:[^\w.-]|$)/) { push @run, $body }
           elsif ($quoted eq "") { push @run, runs($body) }
           $t = $rest . $after;
           pos($t) = 0;
         }
-        elsif (defined $j) { $out .= " " }
-        elsif (defined $o) { $out .= $o }
+        elsif (defined $j) { $out .= $inline ? $j : " " }
+        elsif (defined $o) {
+          $o =~ s/(?=[;&|\n()])/$groups->()/e if $inline && @run && $o !~ /^\\/;
+          $out .= $o;
+        }
+        elsif (defined $u && $inline) { $out .= "\$(" . join("", map { unquote($_) } runs($u)) . ")" }
         elsif (defined $u) {
           push @run, runs($u);
           $out .= $blank ? "\$()" : $u;
@@ -109,15 +121,20 @@ gh_cmd_unquote() {
             $body =~ s/\\(["\\\$`])/$1/g if $double;
             push @run, $body;
           }
-          elsif ($double) { push @run, runs($body) }
+          elsif ($double) {
+            push @run, runs($body);
+            # Quotes inside a substitution do not end the span around it.
+            $q =~ s/(\\.)|((?&sub)|(?&bt))$defs/my ($e, $s) = ($1, $2); $s =~ s{([\\"])}{\\$1}g if defined $s; $e \/\/ $s/gse if $inline;
+          }
           $out .= $blank ? $double ? "\"\"" : "\x27\x27" : $q;
         }
       }
+      return $out . $groups->() if $inline;
       return join("", map { unquote($_) . "\n;\n" } @run) . $out;
     }
-    print unquote(scalar <STDIN>);
+    print unquote(scalar <STDIN>) =~ s/<\0</<</gr;
   ' "${2:-}" 2>/dev/null && return 0
-  if [ -n "${2:-}" ]; then
+  if [ "${2:-}" = blank ]; then
     gh_cmd_scrub_heredocs "$1" | tr '\n' ' ' | sed -e "s/'[^']*'//g" -e 's/"[^"]*"//g'
   else
     gh_cmd_scrub_heredocs "$1"

@@ -72,6 +72,8 @@ run_case "branch" 0 "git stash branch recovered"
 # --- unrelated git commands never reach it ---
 run_case "an unrelated commit" 0 "git commit -m 'pop the stash'"
 
+run_case "bare pop in a quoted substitution" 2 "cd $FIXTURE && out=\"\$(git stash pop)\""
+
 # --- the bypass works ---
 got_bypass=$(jq -n --arg cmd "git stash pop" \
   '{tool_input:{command:$cmd}}' | SKIP_GIT_STASH_POP_GATE=1 bash "$SUT" >/dev/null 2>&1; echo $?)

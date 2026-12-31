@@ -133,6 +133,16 @@ run_case "two feature pushes allowed" 0 "$on_feat" \
 run_case "cross-repo second push to main blocked" 2 "$on_feat" \
   "git push origin feat/topic && git -C $on_main push"
 
+# --- a quoted substitution runs its push ---------------------------------------
+run_case "push to main in a quoted substitution blocked" 2 "$on_feat" \
+  'out="$(git push origin main 2>&1)"; echo "$out"'
+run_case "feature push in a quoted substitution allowed" 0 "$on_feat" \
+  'out="$(git push -u origin feat/topic 2>&1)"; echo "$out"'
+run_case "quoted push judged in the repo of a leading cd" 2 "$on_feat" \
+  "cd $on_main && out=\"\$(git push 2>&1)\""
+run_case "quoted push in the script of bash -c blocked" 2 "$on_feat" \
+  "git status && bash -c 'git push origin main'"
+
 # Bypass env var must allow the push through.
 jq -n --arg cmd 'git push origin main' '{tool_input:{command:$cmd}}' \
   | (cd "$on_feat" && SKIP_PUSH_BRANCH_GATE=1 bash "$SUT") >/dev/null 2>&1

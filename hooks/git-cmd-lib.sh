@@ -15,8 +15,15 @@
 # a space, so a multi-line commit message is NOT reproduced faithfully. Gates
 # needing the message text re-extract it from the raw command themselves.
 #
-# Known residuals: a wrapper that takes a value argument (`nice -n 10 git push`)
-# and command substitution in double quotes (`"$(git push)"`) are not resolved.
+# A command that a double-quoted `$(…)`, a backtick span or the script of `sh -c`
+# runs is read as a group of its own (gh_cmd_unquote … inline). Without perl it is
+# not seen.
+#
+# Known residual: a wrapper that takes a value argument (`nice -n 10 git push`) is
+# not resolved.
+
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/gh-cmd-lib.sh"
 
 # git_cmd_scrub_heredocs <command>: the command with every here-document body
 # that does not run removed, so a body line reading `git checkout -b x` is not
@@ -325,7 +332,11 @@ git_cmd_scan() { # git_cmd_scan <subcommand> <command-string>
         ;;
     esac
   done <<EOF
-$(git_cmd_scrub_heredocs "$cmdstr" | _git_cmd_tokenize)
+$(if command -v perl >/dev/null 2>&1; then
+    gh_cmd_unquote "$cmdstr" inline
+  else
+    git_cmd_scrub_heredocs "$cmdstr"
+  fi | _git_cmd_tokenize)
 EOF
   if [ "${#toks[@]}" -gt 0 ]; then
     for tok in "${toks[@]}"; do

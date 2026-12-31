@@ -129,6 +129,9 @@ run_case "--all covering the foreign branch blocked" 2 "$crossref" 'git push --a
 run_case "exempt tag push then real push blocked" 2 "$foreign" \
   'git push origin --tags && git push -u origin feat/y'
 
+run_case "foreign author in a quoted substitution blocked" 2 "$foreign" \
+  'out="$(git push -u origin feat/y 2>&1)"'
+
 # Bypass env var must allow anything through.
 jq -n --arg cmd 'git push -u origin feat/y' '{tool_input:{command:$cmd}}' \
   | (cd "$foreign" && SKIP_PUSH_AUTHOR_GATE=1 bash "$SUT") >/dev/null 2>&1

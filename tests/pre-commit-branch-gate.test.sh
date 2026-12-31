@@ -184,6 +184,11 @@ nondefault_repo=$(make_repo develop)
 run_case "commit on a non-default develop allowed" 0 "$nondefault_repo" \
   'git commit -m "feat: x"'
 
+run_case "commit on main in a quoted substitution blocked" 2 "$main_repo" \
+  'out="$(git commit -m "feat: x" 2>&1)"'
+run_case "commit on a feature branch in a quoted substitution allowed" 0 "$feat_repo" \
+  'out="$(git commit -m "feat: x" 2>&1)"'
+
 # Bypass env var must allow anything through.
 jq -n --arg cmd 'git commit -m "x"' '{tool_input:{command:$cmd}}' \
   | (cd "$main_repo" && SKIP_COMMIT_BRANCH_GATE=1 bash "$SUT") >/dev/null 2>&1

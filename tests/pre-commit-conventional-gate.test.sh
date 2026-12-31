@@ -127,6 +127,11 @@ run_case "multi-line invalid subject blocked" 2 'git commit -m "wip
 
 body line"'
 
+run_case "bad subject in a quoted substitution blocked" 2 \
+  'out="$(git commit -m "wip stuff" 2>&1)"'
+run_case "good subject in a quoted substitution allowed" 0 \
+  'out="$(git commit -m "feat: x" 2>&1)"'
+
 # Bypass env var must allow anything through.
 jq -n --arg cmd 'git commit -m "junk"' '{tool_input:{command:$cmd}}' \
   | SKIP_CONVENTIONAL_GATE=1 bash "$SUT" >/dev/null 2>&1
