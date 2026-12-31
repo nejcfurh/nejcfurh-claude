@@ -115,6 +115,23 @@ full_recorded() {
 }
 check "full mode recorded on line 2" full_recorded
 
+# A NOT READY verdict removes the marker, dirty tree or not, and is a no-op when
+# there is none.
+clear_removes() {
+  echo "dirty" >> "$repo/tracked.txt"
+  [ -f "$marker" ] && (cd "$repo" && bash "$SUT" --clear >/dev/null 2>&1) && [ ! -f "$marker" ]
+}
+check "--clear removes the marker on a dirty tree" clear_removes
+
+clear_twice() { (cd "$repo" && bash "$SUT" --clear >/dev/null 2>&1); }
+check "--clear without a marker succeeds" clear_twice
+
+clear_with_mode_refuses() {
+  (cd "$repo" && git checkout -q -- tracked.txt && bash "$SUT" --mode full >/dev/null 2>&1) || return 1
+  ! (cd "$repo" && bash "$SUT" --clear --mode full >/dev/null 2>&1) && [ -f "$marker" ]
+}
+check "--clear with --mode refuses and keeps the marker" clear_with_mode_refuses
+
 rm -rf "$repo" "$other"
 
 echo ""

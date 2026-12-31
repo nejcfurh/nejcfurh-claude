@@ -60,7 +60,7 @@ The pre-push-verify-gate hook blocks pushes without a fresh READY marker — rec
 
 - **READY** → run `"$HOME/.claude/scripts/record-verify-pass.sh" --mode <scoped|full>` with the mode `verify-run.sh` reported on its last line. It writes the marker only for a clean tracked tree and refuses otherwise. A refusal means the verdict was actually READY TO COMMIT; never write the marker by hand to get around it.
 - **READY TO COMMIT** → commit, then run the recorder — but only if nothing except the commit itself touched the tree since the checks passed; the committed content is then exactly what was checked. If anything else changed the tree (formatter, codegen, install), re-run the checks first. A scoped selection was computed from the changed files, and committing them does not alter the set.
-- **NOT READY** → `rm -f "$(git rev-parse --git-dir)/verify-done-ok"`
+- **NOT READY** → run `"$HOME/.claude/scripts/record-verify-pass.sh" --clear`
 
 The marker records the exact commit you verified (line 1, the HEAD SHA) and the mode (line 2, `mode=scoped|full`). The gate trusts it only while HEAD still matches, so a later commit, amend, or rebase invalidates it — re-run /verify-done and re-record after any of those. Do not write the marker on a NOT READY verdict for any reason — the marker IS the READY verdict. Any Write/Edit after recording also deletes it automatically.
 
