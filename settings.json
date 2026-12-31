@@ -1,29 +1,12 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "skillListingBudgetFraction": 0.1,
   "env": {
     "CONTEXT_WINDOW_TOKENS": "1000000"
   },
   "attribution": {
     "commit": "",
     "pr": ""
-  },
-  "skillListingBudgetFraction": 0.1,
-  "skillOverrides": {
-    "anthropic-skills:review-code": "off",
-    "animation-vocabulary": "off",
-    "emil-animations": "off",
-    "emil-ask-lapse": "off",
-    "emil-design-vocabulary": "off",
-    "emil-engineering-vocabulary": "off",
-    "emil-unslop-writing": "off",
-    "animate-expo": "user-invocable-only",
-    "ask-sonner": "user-invocable-only",
-    "break-ui": "user-invocable-only",
-    "emil-design-system-docs": "user-invocable-only",
-    "emil-package-my-work": "user-invocable-only",
-    "emil-prep-for-prod": "user-invocable-only",
-    "emil-writing-skills": "user-invocable-only",
-    "write-swift": "user-invocable-only"
   },
   "permissions": {
     "allow": [
@@ -45,7 +28,6 @@
       "Bash(pnpm run *)",
       "Bash(yarn run *)",
       "Bash(bun run *)",
-      "Bash(rm:*)",
       "Bash(wc:*)",
       "Read(//tmp/**)",
       "Read(**/.env.example)",
@@ -156,12 +138,26 @@
     ],
     "ask": [
       "Bash(git clean*)",
-      "Bash(npm publish*)",
-      "Bash(rm -r*)",
-      "Bash(rm -R*)",
-      "Bash(rm --recursive*)"
+      "Bash(npm publish*)"
     ],
     "defaultMode": "auto"
+  },
+  "skillOverrides": {
+    "anthropic-skills:review-code": "off",
+    "animation-vocabulary": "off",
+    "emil-animations": "off",
+    "emil-ask-lapse": "off",
+    "emil-design-vocabulary": "off",
+    "emil-engineering-vocabulary": "off",
+    "emil-unslop-writing": "off",
+    "animate-expo": "user-invocable-only",
+    "ask-sonner": "user-invocable-only",
+    "break-ui": "user-invocable-only",
+    "emil-design-system-docs": "user-invocable-only",
+    "emil-package-my-work": "user-invocable-only",
+    "emil-prep-for-prod": "user-invocable-only",
+    "emil-writing-skills": "user-invocable-only",
+    "write-swift": "user-invocable-only"
   },
   "hooks": {
     "PreToolUse": [
@@ -429,6 +425,7 @@
       }
     }
   },
+  "outputStyle": "Concise",
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
@@ -446,6 +443,9 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "high"
+    },
+    "claude-opus-5-6": {
+      "autoCompactWindow": 500000
     }
   },
   "tui": "default",
@@ -453,5 +453,10 @@
   "editorMode": "normal",
   "autoCompactEnabled": true,
   "remoteControlAtStartup": true,
-  "outputStyle": "Concise"
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "Deleting directories that the project or Claude can regenerate is allowed, rm -r included: build output, caches and installed dependencies (.next, dist, build, coverage, .turbo, node_modules, __pycache__), temporary and scratch directories, and throwaway test or harness directories that Claude created. This does not cover directories that hold source files, uncommitted work or data that cannot be recreated."
+    ]
+  }
 }
