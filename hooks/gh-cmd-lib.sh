@@ -105,7 +105,7 @@ gh_cmd_unquote() {
         }
         elsif (defined $j) { $out .= $inline ? $j : " " }
         elsif (defined $o) {
-          $o =~ s/(?=[;&|\n()])/$groups->()/e if $inline && @run && $o !~ /^\\/;
+          $o =~ s/(?<![<>])(?=[;|\n()]|&(?!>))/$groups->()/e if $inline && @run && $o !~ /^\\/;
           $out .= $o;
         }
         elsif (defined $u && $inline) { $out .= "\$(" . join("", map { unquote($_) } runs($u)) . ")" }

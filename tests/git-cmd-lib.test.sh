@@ -169,6 +169,32 @@ git_cmd_scan push 'x="$(cd /tmp/a && git push origin b)"; git push origin c'
 check "a cd inside a quoted command applies there" "/tmp/a" "${GIT_CMD_CPATH[0]}"
 check "and does not leak out of it" "" "${GIT_CMD_CPATH[1]}"
 
+# --- a redirection is no argument ----------------------------------------------
+args() { # args <name> <subcommand> <expected, joined by |> <command>
+  git_cmd_scan "$2" "$4"
+  check "$1" "$3" "$(printf '%s' "${GIT_CMD_ARGS[0]:-<none>}" | tr '\n' '|')"
+}
+args "2>&1 is dropped"                    push 'origin'      'git push origin 2>&1'
+args "2>&1 before a pipe"                 push 'origin'      'git push origin 2>&1 | tail -2'
+args "a target after a space"             push 'origin'      'git push origin > out.txt'
+args "a target glued to the operator"     push 'origin'      'git push origin >>out.txt 2>/dev/null'
+args "a redirection glued to a word"      push 'origin|main' 'git push origin main>/dev/null'
+args "a redirection between words"        push 'origin|main' 'git push origin 2>/dev/null main'
+args "&> does not end the command"        push 'origin|main' 'git push &>log origin main'
+args "a quoted target"                    push 'origin'      'git push origin > "my log.txt"'
+args "an input and a here-string"         push 'origin'      'git push origin <in <<<word'
+args "a closed descriptor"                push 'origin'      'git push origin 2>&-'
+args "a number that is a word stays"      push 'origin|2'    'git push origin 2 >out'
+args "a quoted > is data"                 commit '-m|a > b'  'git commit -m "a > b" 2>&1'
+args "an escaped > is data"               commit '-m|a>b'    'git commit -m a\>b'
+count "a redirection before the command"  push   1 '2>&1 >log git push origin main'
+count "a command after a redirection"     push   1 'make >log 2>&1; git push origin main'
+count "a command after a background job"  push   1 'make >log & git push origin main'
+count "a process substitution runs"       push   1 'cat <(git push origin main)'
+count "an output process substitution"    push   1 'make > >(git push origin main)'
+count "a redirection target is no command" push  0 'echo x > git push'
+args "a redirection after a quoted substitution" push '$(git remote)|main' 'git push "$(git remote)" 2>&1 main'
+
 # --- cd context ----------------------------------------------------------------
 git_cmd_scan commit 'cd /tmp/repo && git commit -m "x"'
 check "leading cd becomes the cpath" "/tmp/repo" "${GIT_CMD_CPATH[0]}"
