@@ -59,6 +59,11 @@ blocks "kill of pgrep substitution" 'kill $(pgrep -f next)'
 blocks "kill of quoted pgrep substitution" 'kill "$(pgrep -f next)"'
 blocks "kill of backtick pgrep"  'kill -9 `pgrep node`'
 
+blocks "single-quoted pkill"     "'pkill' -f next"
+blocks "script of bash -c"       "bash -c 'pkill -f next'"
+blocks "double-quoted script of sh -c" 'sh -c "cd app; pkill -f next"'
+blocks "script of bash -lc"      "bash -lc 'killall node'"
+
 silent "kill by pid"             'kill 1234'
 silent "lsof by port"            'lsof -nP -iTCP:3000 -sTCP:LISTEN'
 silent "pgrep alone"             'pgrep -f vite'
@@ -68,6 +73,7 @@ silent "single-quoted mention"   "git commit -m 'stop using pkill'"
 silent "double-quoted mention"   'git commit -m "stop using pkill -f"'
 silent "man page"                'man killall'
 silent "heredoc body"            $'git commit -F - <<\'EOF\'\nfeat: block pkill -f and killall\n\npkill node\nEOF'
+silent "single-quoted search text" "grep -rn 'pkill' hooks"
 silent "unrelated command"       'ls -la'
 
 SKIP_PROCESS_PATTERN_KILL_GATE=1 silent "bypass set" 'pkill -f next'

@@ -90,6 +90,10 @@ fires "gh in a substitution inside double quotes" 'echo "open: $(gh pr list --js
 fires "gh on its own line after a quoted argument" 'echo "x"
 gh pr list' false
 
+fires "quoted gh" '"gh" pr view 5' false
+fires "gh in the script of bash -c" "bash -c 'gh pr view 5'" false
+quiet "gh in a quoted argument that is not a script" "echo 'gh pr view 5'" false
+
 # --- bypass ---------------------------------------------------------------------
 SKIP_BASH_GH_SANDBOX_GATE=1 quiet "SKIP env silences the gate" 'gh pr list' false
 

@@ -43,9 +43,9 @@ sandbox_off=$(printf '%s' "$payload" | jq -r '.tool_input.dangerouslyDisableSand
 
 # Strip here-document bodies and quoted strings so a commit message, branch name
 # or file written through a heredoc mentioning "pull" cannot trigger the gate.
-# shellcheck source=hooks/git-cmd-lib.sh
-. "$(dirname "$0")/git-cmd-lib.sh"
-scrubbed=$(git_cmd_scrub_heredocs "$cmd" | sed -e "s/'[^']*'/''/g" -e 's/"[^"]*"/""/g')
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "$0")/gh-cmd-lib.sh"
+scrubbed=$(gh_cmd_unquote "$cmd" blank)
 
 # Global options may sit between `git` and the subcommand (`git -C <path> pull`,
 # `git -c k=v merge`), so match the subcommand past them rather than the literal
@@ -69,14 +69,11 @@ if [ -z "$matched" ] && sub_used 'stash'; then
 fi
 
 # checkout/switch that moves HEAD swaps the whole tree. `checkout -- <path>` and
-# `checkout <ref> -- <path>` touch only the named paths, so leave those alone.
+# `checkout <ref> -- <path>` touch only the named paths, so leave those alone. Read
+# per command: a ` -- ` in another command on the line exempts nothing.
 if [ -z "$matched" ]; then
-  case "$scrubbed" in
-    *" -- "*) : ;;
-    *)
-      if sub_used 'checkout|switch'; then matched="git checkout/switch"; fi
-      ;;
-  esac
+  scrubbed=$(printf '%s\n' "$scrubbed" | tr ';&|' '\n\n\n' | grep -v ' -- ')
+  if sub_used 'checkout|switch'; then matched="git checkout/switch"; fi
 fi
 
 [ -n "$matched" ] || exit 0

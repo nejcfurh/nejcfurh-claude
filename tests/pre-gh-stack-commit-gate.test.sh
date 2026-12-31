@@ -115,6 +115,16 @@ quiet "plain git commit" 'git commit -m "feat(api): add endpoint"'
 quiet "gh pr create" 'gh pr create --fill'
 quiet "gh stack in prose, not a command" 'echo "use gh stack add later"'
 
+# --- a quote hides no word --------------------------------------------------------
+blocks "subject glued to -m" 'gh stack add -m"feat(api): add endpoint" slice'
+blocks "one-word subject glued to -m" 'gh stack add -m"x" slice'
+blocks "subject glued to -Am" "gh stack add -Am'feat(api): add endpoint'"
+blocks "quoted subcommand" 'gh stack "add" -m "feat(api): add endpoint"'
+blocks "in a double-quoted substitution" 'out="$(gh stack add -m "feat(api): add endpoint")"'
+quiet "multi-line quoted mention" 'git commit -m "docs: stacks
+
+gh stack add -m subject is refused"'
+
 # --- bypass -------------------------------------------------------------------
 out=$(jq -n --arg cmd 'gh stack add -A -m "feat: x"' '{tool_input:{command:$cmd}}' |
   SKIP_GH_STACK_COMMIT_GATE=1 bash "$SUT" 2>&1)

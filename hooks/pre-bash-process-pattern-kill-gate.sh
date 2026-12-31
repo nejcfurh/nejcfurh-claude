@@ -14,8 +14,9 @@
 #   - pgrep and kill both appear, which is the same pattern kill in two steps.
 # A word that only mentions them (echo, grep, man, a commit message) is not in
 # command position and passes. Single-quoted text and here-document bodies are
-# data and are ignored; double-quoted text is read with its quotes removed, so
-# `kill "$(pgrep -f x)"` is caught.
+# data and are ignored, except a quoted command word and the script of `sh -c`;
+# double-quoted text is read with its quotes removed, so `kill "$(pgrep -f x)"` is
+# caught.
 # Known gap: a `;` or `|` inside double quotes is read as a separator, so a
 # quoted string that itself spells a pattern kill can be blocked.
 #
@@ -39,6 +40,10 @@ esac
 command -v jq >/dev/null 2>&1 || exit 0
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 [ -n "$cmd" ] || exit 0
+
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "$0")/gh-cmd-lib.sh"
+cmd=$(gh_cmd_unquote "$cmd")
 
 # Prints the command word of every simple command, one per line.
 command_words() {

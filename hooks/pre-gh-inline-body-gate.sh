@@ -29,17 +29,17 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 # a heredoc body (a PR body that describes this gate, a grep pattern).
 # shellcheck source=hooks/gh-cmd-lib.sh
 . "$(dirname "$0")/gh-cmd-lib.sh"
-words=$(gh_cmd_strip_literals "$cmd")
+words=$(gh_cmd_unquote "$cmd" blank)
 printf '%s' "$words" \
   | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }' \
   | grep -Eq '^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment|review)([[:space:]]|$)' \
   || exit 0
 
-# Read the body argument from the raw command, starting at the gh invocation: the
-# body itself is the quoted span or substitution the scrub above blanked. Exit 0
-# when no inline body exists or it fits on one line.
+# Read the body argument with its quotes still on, starting at the gh invocation: the
+# body itself is the quoted span or substitution blanked above. Exit 0 when no
+# inline body exists or it fits on one line.
 # shellcheck disable=SC2016
-printf '%s' "$cmd" | perl -0777 -ne '
+gh_cmd_unquote "$cmd" | perl -0777 -ne '
   exit 1 unless /\bgh\s+(?:pr|issue)\s+(?:create|edit|comment|review)\b/g;
   my $rest = substr($_, pos($_));
   while ($rest =~ /(?:^|\s)(?:--body|-b)(?:=|\s+)/g) {

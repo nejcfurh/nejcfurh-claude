@@ -58,6 +58,9 @@ blocks "pr review" "gh pr review 12 --comment -b \"a${nl}b\""
 blocks "after cd" "cd /tmp/repo && gh pr create --title t --body \"a${nl}b\""
 blocks "body with escaped quote" "gh pr create --title t --body \"say \\\"hi\\\"${nl}b\""
 
+blocks "quoted subcommand" "gh pr \"comment\" 12 --body \"a${nl}b\""
+blocks "in a double-quoted substitution" "url=\"\$(gh pr create --title t --body 'a${nl}b')\""
+
 # --- quiet ---------------------------------------------------------------------
 quiet "single-line body" 'gh pr create --title t --body "one line"'
 quiet "body file" 'gh pr create --title t --body-file /tmp/body.md'
