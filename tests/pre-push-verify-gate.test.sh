@@ -147,6 +147,9 @@ run_case "push without marker in a quoted substitution blocked" 2 "$bare" \
 run_case "push with fresh marker in a quoted substitution allowed" 0 "$fresh" \
   'out="$(git push origin feat/topic 2>&1)"'
 
+run_case "tag push with a redirection exempt" 0 "$bare" 'git push origin --tags 2>&1'
+run_case "push with a redirection and no marker blocked" 2 "$bare" 'git push origin feat/topic 2>&1'
+
 # Bypass env var must allow anything through.
 jq -n --arg cmd 'git push origin feat/topic' '{tool_input:{command:$cmd}}' \
   | (cd "$bare" && SKIP_VERIFY_GATE=1 bash "$SUT") >/dev/null 2>&1

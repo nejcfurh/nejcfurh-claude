@@ -74,6 +74,12 @@ run_case "an unrelated commit" 0 "git commit -m 'pop the stash'"
 
 run_case "bare pop in a quoted substitution" 2 "cd $FIXTURE && out=\"\$(git stash pop)\""
 
+# --- a redirection is no entry ---
+run_case "bare pop with 2>&1" 2 'git stash pop 2>&1'
+run_case "bare pop into a file" 2 'git stash pop > /dev/null'
+run_case "bare apply with 2>&1 and a pipe" 2 'git stash apply 2>&1 | tail -5'
+run_case "a named entry with 2>&1" 0 "git stash pop 'stash@{0}' 2>&1"
+
 # --- the bypass works ---
 got_bypass=$(jq -n --arg cmd "git stash pop" \
   '{tool_input:{command:$cmd}}' | SKIP_GIT_STASH_POP_GATE=1 bash "$SUT" >/dev/null 2>&1; echo $?)

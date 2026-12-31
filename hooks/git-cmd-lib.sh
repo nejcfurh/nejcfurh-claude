@@ -120,30 +120,35 @@ git_cmd_scrub_heredocs() {
 # all three slipped past every gate. The cost is that an UNQUOTED brace or paren
 # inside an argument splits it (`--format=%(refname)`); that garbles args for
 # subcommands the gates do not parse, and never hides a command word.
+#
+# A redirection is no word of the command, wherever it stands: `2>&1`, `&>log` and
+# `> out` go with their target, and `main>log` is the word `main`. Kept, `2>` reads
+# as a stash entry or a refspec. `<(…)` and `>(…)` run a command, so their group stays.
 _git_cmd_tokenize() {
   awk '
+    # The word read so far, unless it is the target of a redirection.
+    function flush() { if (have && !target) print "T" tok; if (have) target = 0; tok = ""; have = 0; quoted = 0 }
     BEGIN { RS = "\001" }
     {
-      n = length($0); state = 0; tok = ""; have = 0
+      n = length($0); state = 0; tok = ""; have = 0; quoted = 0; target = 0
       for (i = 1; i <= n; i++) {
         c = substr($0, i, 1)
         if (state == 0) {
-          if (c == "\\") { i++; nc = substr($0, i, 1); if (nc != "\n") { tok = tok nc; have = 1 }; continue }
-          if (c == "\047") { state = 1; have = 1; continue }
-          if (c == "\"") { state = 2; have = 1; continue }
-          if (c == " " || c == "\t") { if (have) { print "T" tok; tok = ""; have = 0 }; continue }
-          if (c == "\n" || c == ";" || c == "&" || c == "|") {
-            if (have) { print "T" tok; tok = ""; have = 0 }
-            print "S"; continue
+          if (c == "\\") { i++; nc = substr($0, i, 1); if (nc != "\n") { tok = tok nc; have = 1; quoted = 1 }; continue }
+          if (c == "\047") { state = 1; have = 1; quoted = 1; continue }
+          if (c == "\"") { state = 2; have = 1; quoted = 1; continue }
+          if (c == " " || c == "\t") { flush(); continue }
+          if (c == "<" || c == ">" || (c == "&" && substr($0, i + 1, 1) == ">")) {
+            # Digits right before the operator are its file descriptor.
+            if (c != "&" && !quoted && tok ~ /^[0-9]+$/) { tok = ""; have = 0 }
+            flush()
+            target = (substr($0, i + 1, 1) != "(")
+            while (target && substr($0, i + 1, 1) ~ /[<>&|]/) i++
+            continue
           }
-          if (c == "(" || c == "{") {
-            if (have) { print "T" tok; tok = ""; have = 0 }
-            print "O"; continue
-          }
-          if (c == ")" || c == "}") {
-            if (have) { print "T" tok; tok = ""; have = 0 }
-            print "R"; continue
-          }
+          if (c == "\n" || c == ";" || c == "&" || c == "|") { flush(); target = 0; print "S"; continue }
+          if (c == "(" || c == "{") { flush(); target = 0; print "O"; continue }
+          if (c == ")" || c == "}") { flush(); target = 0; print "R"; continue }
           tok = tok c; have = 1; continue
         }
         if (state == 1) {
@@ -154,7 +159,7 @@ _git_cmd_tokenize() {
         if (c == "\"") { state = 0; continue }
         tok = tok (c == "\n" ? " " : c)
       }
-      if (have) print "T" tok
+      flush()
     }
   '
 }

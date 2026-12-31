@@ -143,6 +143,13 @@ run_case "quoted push judged in the repo of a leading cd" 2 "$on_feat" \
 run_case "quoted push in the script of bash -c blocked" 2 "$on_feat" \
   "git status && bash -c 'git push origin main'"
 
+# --- a redirection is no refspec -----------------------------------------------
+run_case "push origin 2>&1 while on main blocked" 2 "$on_main" 'git push origin 2>&1 | tail -2'
+run_case "push origin >file while on main blocked" 2 "$on_main" 'git push origin > /dev/null'
+run_case "main with a glued redirection blocked" 2 "$on_feat" 'git push origin main>/dev/null'
+run_case "redirection before the command blocked" 2 "$on_feat" '>log git push origin main'
+run_case "push origin 2>&1 on a feature branch allowed" 0 "$on_feat" 'git push origin 2>&1'
+
 # Bypass env var must allow the push through.
 jq -n --arg cmd 'git push origin main' '{tool_input:{command:$cmd}}' \
   | (cd "$on_feat" && SKIP_PUSH_BRANCH_GATE=1 bash "$SUT") >/dev/null 2>&1
