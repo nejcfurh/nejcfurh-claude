@@ -275,7 +275,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(slack_send_message|slack_send_message_draft|slack_schedule_message|create_draft|update_draft|reply|send_message|forward|save_comment)",
+        "matcher": "mcp__.*__(slack_send_message|slack_send_message_draft|slack_schedule_message|create_draft|update_draft|reply|send_message|forward|save_comment|save_issue|PostComment|EditComment|CreateIssue|UpdateIssue|CreateDocument|UpdateDocument|CreateProjectUpdate|UpdateProjectUpdate|CreateInitiativeUpdate|UpdateInitiativeUpdate|notion-create-comment|notion-update-comment)",
         "hooks": [
           {
             "type": "command",
@@ -285,7 +285,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(slack_send_message|slack_send_message_draft|slack_schedule_message|create_draft|update_draft|reply|send_message|forward|save_comment|save_issue)",
+        "matcher": "mcp__.*__(slack_send_message|slack_send_message_draft|slack_schedule_message|create_draft|update_draft|reply|send_message|forward|save_comment|save_issue|PostComment|EditComment|CreateIssue|UpdateIssue|CreateDocument|UpdateDocument|CreateProjectUpdate|UpdateProjectUpdate|CreateInitiativeUpdate|UpdateInitiativeUpdate|notion-create-comment|notion-update-comment)",
         "hooks": [
           {
             "type": "command",

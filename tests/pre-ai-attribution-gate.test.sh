@@ -99,6 +99,7 @@ if [ "$rc" = 0 ] && [ -z "$out" ]; then echo "PASS: bypass"; pass=$((pass + 1));
 # --- message and comment tools -------------------------------------------------
 mcp "Linear comment with footer" "mcp__linear__save_comment" "Fixed.${nl}${nl}${footer}" deny
 mcp "Slack draft with trailer" "mcp__slack__slack_send_message_draft" "done${nl}${trailer}" deny
+mcp "Linear PostComment with footer" "mcp__linear__PostComment" "Fixed.${nl}${nl}${footer}" deny
 mcp "Linear issue, clean" "mcp__linear__save_issue" "Bug in the Claude client retry" allow
 
 # --- wiring ----------------------------------------------------------------------
@@ -110,11 +111,38 @@ else
   echo "FAIL: gh-gate-dispatch did not block (rc=$rc)"; fail=$((fail + 1))
 fi
 SETTINGS="$SCRIPT_DIR/../settings.json"
-if jq -e '[.hooks.PreToolUse[] | select(.matcher | test("save_comment")) | .hooks[].command | select(test("pre-ai-attribution-gate"))] | length == 1' "$SETTINGS" >/dev/null; then
-  echo "PASS: settings.json wires the gate on the message tools"; pass=$((pass + 1))
-else
-  echo "FAIL: settings.json does not wire the gate on the message tools"; fail=$((fail + 1))
-fi
+# Claude Code tests a matcher that holds regex characters unanchored against the
+# tool name, as jq's test() does.
+gates_on() { # gates_on <tool-name> -> how many of the three message gates settings.json runs
+  jq --arg t "$1" '[.hooks.PreToolUse[] | select(.matcher | startswith("mcp__"))
+    | .matcher as $m | select($t | test($m)) | .hooks[].command
+    | select(test("pre-(message-mixed-script|message-pronoun|ai-attribution)-gate"))] | length' "$SETTINGS"
+}
+
+wired() { # wired <expected-count> <tool-name>...
+  want="$1"
+  shift
+  for tool in "$@"; do
+    got=$(gates_on "$tool")
+    if [ "$got" = "$want" ]; then
+      echo "PASS: $want message gates run on $tool"; pass=$((pass + 1))
+    else
+      echo "FAIL: $want message gates run on $tool (got $got)"; fail=$((fail + 1))
+    fi
+  done
+}
+
+uuid=00000000-0000-4000-8000-000000000000
+wired 3 mcp__linear__save_comment mcp__linear__save_issue \
+  mcp__linear__PostComment "mcp__${uuid}__PostComment" mcp__linear__EditComment \
+  mcp__linear__CreateIssue "mcp__${uuid}__UpdateIssue" \
+  mcp__linear__CreateDocument mcp__linear__UpdateDocument \
+  mcp__linear__CreateProjectUpdate mcp__linear__UpdateProjectUpdate \
+  mcp__linear__CreateInitiativeUpdate mcp__linear__UpdateInitiativeUpdate \
+  "mcp__${uuid}__notion-create-comment" "mcp__${uuid}__notion-update-comment" \
+  "mcp__${uuid}__slack_send_message_draft" "mcp__${uuid}__create_draft"
+wired 0 mcp__linear__ListIssues mcp__linear__RetrieveEntities mcp__linear__QueryIssueActivity \
+  mcp__linear__DeleteComment "mcp__${uuid}__notion-get-comments" "mcp__${uuid}__slack_read_channel"
 
 echo ""
 echo "$pass passed, $fail failed"
