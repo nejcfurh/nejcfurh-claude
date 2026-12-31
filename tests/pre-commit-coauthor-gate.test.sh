@@ -91,8 +91,8 @@ run_case "cd dir && relative -F file blocked" 2 "cd $msgdir && git commit -F bad
 run_case "-F clean file allowed" 0 "git commit -F $msgdir/good.txt"
 run_case "-F missing file allowed" 0 "git commit -F $msgdir/absent.txt"
 
-# A message file the agent writes can be committed later through `!`, which runs
-# in the user's shell where no agent hook fires — so check the file at write time.
+# The user can commit a message file the agent wrote from their own Terminal tab,
+# where no agent hook fires — so check the file at write time.
 write_payload() { # write_payload <tool> <field> <text>
   jq -n --arg t "$1" --arg f "$2" --arg v "$3" \
     '{tool_name:$t, tool_input:({file_path:"/x/COMMIT_MSG"} + {($f):$v})}'
