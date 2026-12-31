@@ -13,7 +13,7 @@ When goals conflict: **quality > consistency > efficiency > speed**. Shipped bug
 3. **Implement with gates**: run typecheck and tests yourself after each increment; that is the implementer's job, not a hook's. Hooks enforce them only at the publish boundary (`gh pr create`, `git push`); no edit-time hook runs typecheck or tests.
 4. **Verify before done**: run `/verify-done` before pushing (it runs what CI runs, tests scoped to the diff). UI changes also get browser/simulator-level verification via the `verify-frontend-change` skill. Never push without all checks passing.
 
-A change is a **UI change if it alters what renders**, whatever file it lives in. Layout coordinates, ordering, selection, spacing and thresholds are UI code even in a pure `.ts` function behind unit tests: those tests confirm the maths matches your intent, never that the intent looks right. With the app already running on a simulator or browser this costs one screenshot; skipping it is how a green suite ships a visibly broken screen.
+A change is a **UI change if it alters what renders**, whatever file it lives in. Layout coordinates, ordering, selection, spacing and thresholds are UI code even in a pure `.ts` function behind unit tests: those tests confirm the maths matches your intent, never that the intent looks right. With the app already running on a simulator or browser this costs a few screenshots; skipping it is how a green suite ships a visibly broken screen. Never edit an auth guard, redirect or flag to reach the screen: that verifies nothing. Look at phone and desktop width, in each theme, with a clean console.
 
 Trivial bypass: typos, single-line fixes, version bumps, config tweaks — skip straight to implementation.
 
@@ -30,6 +30,7 @@ Trivial bypass: typos, single-line fixes, version bumps, config tweaks — skip 
 - **Decisions**: ask before making architectural choices — never silently pick a pattern, library, or approach.
 - **Testing**: write tests when implementing a feature or fixing a bug.
 - **User's environment**: the applications the user is running are not your test environment. Scripting a GUI app they have open (retargeting a browser tab, sending keystrokes, opening documents) changes their screen now and can discard unsaved work. Drive an instance you launched yourself; if only their real application will do, ask first and say what it will do to their session.
+- **Near a control that pays, sends or deletes, click by element ref or exact name, never by coordinate**, and take a new screenshot after any layout change: a moved layout turns the click into a purchase.
 - **Cost**: warn before any change that increases costs (new cloud resources, paid services, upgraded tiers). Usage itself is a cost: the plan has no extra usage, so keep it minimal. Before a batch of headless sessions, CI jobs or paid API calls, state the count and the measured duration and get a yes; then run each distinct item once and read its duration, output size and result shape before the batch, since one runaway item costs the whole batch.
 
 ## Smallest complete change
@@ -63,7 +64,7 @@ End the reply with what you skipped or did not check, and any risk. A shortcut w
 
 ## Learning from mistakes
 
-- **When corrected, prefer a tool to a rule.** A hook, repo check or lint rule decides every time; a rule is only weighed. Add or update a rule only for what no tool can decide, and say when it applies and why; update an existing rule rather than duplicate it. On each model change and in `/retro`, delete the rules a hook or the harness now covers, and the rules no session needed.
+- **When corrected, prefer a tool to a rule.** A hook, repo check or lint rule decides every time; a rule is only weighed. Add or update a rule only for what no tool can decide, and say when it applies and why; update an existing rule rather than duplicate it. On each model change and in `/retro`, delete the rules a hook or the harness now covers, and the rules no session needed. Never turn one project's convention into a global rule or hook; it belongs in that project's config.
 - **The instruction files have a budget.** `CLAUDE.md` + `rules/` stay under 92k chars (`tests/instruction-budget.test.sh`, run in CI): every character loads into every session, and a project's own CLAUDE.md shares Claude Code's 120k instruction-size limit. A new or longer rule makes room by tightening existing text — never by moving rules into skills, which only apply when invoked.
 - After a session that went sideways or required corrections, run `/retro`: it grades the trajectory and encodes the fixes (hook > rule > skill > memory) instead of leaving good intentions.
 - **A memory is only as findable as its index line.** The index loads into context; the file goes unread until that line makes it look relevant. So the line must name every distinct failure class the file covers, not just the headline one: when a file grows a second lesson, update its index entry, or that lesson is invisible at recall and gets re-derived at full cost. Symptom: several rounds rediscovering something already written down.
