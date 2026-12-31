@@ -61,11 +61,11 @@ Verification skills + hooks are the foundation; Claude Code's loop primitives bu
 | --- | --- | --- |
 | Turn-based | Verification skills | `/verify-done`, `verify-frontend-change` run inside every turn |
 | Goal-based | `/goal` + deterministic criteria | `/goal all /verify-done checks pass, stop after 5 tries` |
-| Time-based | `/loop` / `/schedule` | `/loop 5m check my PR, address review comments, fix failing CI` |
+| Time-based | `/loop` / `/schedule` | `/loop 5m check my PR, address review comments, fix failing CI` (only when no event exists) |
 
-No custom CI-watcher machinery needed — `/loop` covers PR babysitting natively, and the push gates fire inside every loop iteration, so a loop won't *accidentally* hand back unverified work. These are cooperative guardrails, not an unbypassable boundary: the READY marker is a file the session itself can write, so they reliably catch the common accidental miss — not an agent set on routing around them. The marker is bound to the verified commit (see the push-gate rows below) and is only ever minted for a clean tracked tree (`scripts/record-verify-pass.sh` refuses otherwise — a push publishes commits, not the working tree, so a dirty-tree pass is READY TO COMMIT, not push-ready). That closes the stale-marker and dirty-tree cases, but not the forge-it case.
+For external checks (PR reviews, CI), wait on an event (the app's PR monitor, a `Monitor` until-loop). Where no event exists, `/loop` covers PR babysitting natively, so no custom CI-watcher machinery is needed. The push gates fire inside every loop iteration, so a loop won't *accidentally* hand back unverified work. These are cooperative guardrails, not an unbypassable boundary: the READY marker is a file the session itself can write, so they reliably catch the common accidental miss — not an agent set on routing around them. The marker is bound to the verified commit (see the push-gate rows below) and is only ever minted for a clean tracked tree (`scripts/record-verify-pass.sh` refuses otherwise — a push publishes commits, not the working tree, so a dirty-tree pass is READY TO COMMIT, not push-ready). That closes the stale-marker and dirty-tree cases, but not the forge-it case.
 
-The PR-babysitting loop is a composition, not new machinery — `/loop` for the cadence, the `address-pr-comment` skill for the work, explicit budgets for the stop:
+With no event to wait on, the PR-babysitting loop is a composition, not new machinery — `/loop` for the cadence, the `address-pr-comment` skill for the work, explicit budgets for the stop:
 
 ```
 /loop 10m if PR checks are green and no unresolved review comments remain, stop the loop;
