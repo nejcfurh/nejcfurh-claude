@@ -103,6 +103,8 @@ green CI), report that and stop.
 
 Bot findings in severity order (blockers first), then human change requests:
 
+- **Reproduce a blocking finding before you fix it**, when a test or a call can
+  show it. Otherwise report it as unverified.
 - If the fix is **clear and correct**, make it.
 - If a finding (bot or human) is a **judgment call** — accepting a risk,
   choosing between approaches, anything touching prod state/behavior — **ask
