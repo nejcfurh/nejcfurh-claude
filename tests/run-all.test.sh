@@ -4,7 +4,8 @@
 # The runner caps how many suites run at once ($RUN_ALL_JOBS, default 8):
 # starting all of them together cost more CPU and finished no sooner. The cap
 # must hold, suites must still overlap under it, and a failing suite must
-# still fail the run and be named.
+# still fail the run and be named. A suite that exits 0 without showing an
+# executed check must fail too.
 # Run: bash run-all.test.sh
 set -u
 
@@ -42,7 +43,7 @@ touch "$dir/running/\$\$"
 ls "$dir/running" | wc -l | tr -d ' ' >>"$dir/counts"
 sleep 0.5
 rm -f "$dir/running/\$\$"
-echo "suite s$i done"
+echo "PASS: suite s$i done"
 EOF
   done
 }
@@ -102,6 +103,44 @@ rejects_bad_value() {
   [ $? -eq 1 ] && grep -q 'RUN_ALL_JOBS must be a whole number' "$d/out" && [ ! -s "$d/counts" ]
 }
 check "a non-numeric RUN_ALL_JOBS is refused before any suite runs" rejects_bad_value
+
+# run_single <dir> <suite body>: run the runner on one suite with that body.
+run_single() {
+  mkdir -p "$1"
+  cp "$RUNNER" "$1/run-all.sh"
+  printf '%s\n' "$2" >"$1/only.test.sh"
+  bash "$1/run-all.sh" >"$1/out" 2>&1
+}
+
+fails_as_vacuous() { # fails_as_vacuous <dir> <suite body>
+  run_single "$@"
+  [ $? -eq 1 ] && grep -q '^=== VACUOUS only.test.sh: .*no checks ran$' "$1/out" \
+    && grep -q '^  - only.test.sh$' "$1/out"
+}
+check "a suite that is only 'exit 0' fails the run" fails_as_vacuous "$work/empty" 'exit 0'
+check "a suite that prints only other text fails the run" \
+  fails_as_vacuous "$work/chatter" 'printf "setting up"'
+check "'0 passed, 0 failed' fails the run" \
+  fails_as_vacuous "$work/zero-a" 'echo "0 passed, 0 failed"'
+check "'name: 0 passed, 0 failed' fails the run" \
+  fails_as_vacuous "$work/zero-b" 'echo "my-gate: 0 passed, 0 failed"'
+check "'passed: 0, failed: 0' fails the run" \
+  fails_as_vacuous "$work/zero-c" 'echo "passed: 0, failed: 0"'
+
+passes_clean() { # passes_clean <dir> <suite body>
+  run_single "$@" && grep -q '^All suites passed.$' "$1/out" && ! grep -q VACUOUS "$1/out"
+}
+check "a suite that prints PASS lines passes" passes_clean "$work/pass-line" 'echo "PASS: a case"'
+check "'10 passed, 0 failed' passes" passes_clean "$work/count-a" 'echo "10 passed, 0 failed"'
+check "'name: 3 passed, 0 failed' passes" \
+  passes_clean "$work/count-b" 'echo "my-gate: 3 passed, 0 failed"'
+check "'passed: 3, failed: 0' passes" passes_clean "$work/count-c" 'echo "passed: 3, failed: 0"'
+
+failing_is_not_vacuous() {
+  run_single "$work/plain-fail" 'exit 1'
+  [ $? -eq 1 ] && ! grep -q VACUOUS "$work/plain-fail/out"
+}
+check "a suite that exits non-zero is not called vacuous" failing_is_not_vacuous
 
 echo ""
 echo "run-all: $pass passed, $fail failed"
