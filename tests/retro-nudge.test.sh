@@ -48,6 +48,9 @@ check "below threshold stays silent" [ -z "$out" ]
 out=$(printf '%s' '{"session_id":"sess-abc123"}' | bash "$NUDGE")
 nudged() { printf '%s' "$out" | jq -e '.systemMessage | test("retro")' >/dev/null 2>&1; }
 check "threshold reached emits /retro nudge" nudged
+papercut() { printf '%s' "$out" | jq -e '.systemMessage | contains("false positive, log it with the log-papercut skill")' >/dev/null 2>&1; }
+check "the nudge says how to log a false positive" papercut
+check "the skill it names exists" [ -f "$SCRIPT_DIR/../skills/log-papercut/SKILL.md" ]
 
 out=$(printf '%s' '{"session_id":"sess-abc123"}' | bash "$NUDGE")
 check "nudge fires at most once per session" [ -z "$out" ]
