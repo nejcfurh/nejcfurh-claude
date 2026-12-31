@@ -21,9 +21,10 @@ git_cmd_scan commit "$cmd"
 
 # Skip commit variants that reuse or intentionally omit a message. Read from the
 # invocation's own arguments, so the flags cannot be matched inside the message
-# text, a heredoc or another command.
+# text, a heredoc or another command. --amend is not one of them: without a new
+# message there is no subject to extract, and with one the subject is checked.
 if printf '%s\n' "${GIT_CMD_ARGS[0]}" \
-  | grep -Eq '^--(amend|allow-empty-message|(fixup|squash)(=.*)?)$'; then
+  | grep -Eq '^--(allow-empty-message|(fixup|squash)(=.*)?)$'; then
   exit 0
 fi
 # -c/-C reuse an existing message only AFTER the commit subcommand — before it,
