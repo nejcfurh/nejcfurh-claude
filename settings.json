@@ -324,6 +324,12 @@
             "command": "HOOK=\"$HOME/.claude/hooks/post-pr-return-to-base.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
             "if": "Bash(gh *)",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "HOOK=\"$HOME/.claude/hooks/post-git-lockfile-reminder.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
+            "if": "Bash(git *)",
+            "timeout": 15
           }
         ]
       },
