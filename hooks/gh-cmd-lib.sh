@@ -50,27 +50,77 @@ gh_cmd_scrub_heredocs() {
   '
 }
 
-# gh_cmd_strip_literals <command>: the command with heredoc bodies removed and
-# every span that cannot run a command blanked: single-quoted spans, double-quoted
-# spans with no `$` or backtick, and comments. What is left is the text the shell
-# treats as command words, so `grep 'gh pr' file` no longer reads as a gh call
-# while `x="$(gh pr view)"` still does. One left-to-right pass, as the shell reads
-# it, so an apostrophe inside double quotes, after a backslash or in a comment
-# opens no span. Spans may cross lines. Without perl the heredoc-scrubbed command
-# is returned unchanged, which errs towards matching.
-gh_cmd_strip_literals() {
-  local scrubbed
-  scrubbed=$(gh_cmd_scrub_heredocs "$1")
-  if command -v perl >/dev/null 2>&1; then
-    # shellcheck disable=SC2016
-    printf '%s' "$scrubbed" | perl -0pe '
-      s{(\\.)|(\x27[^\x27]*\x27)|("(?:[^"\\]|\\.)*")|((?<![^\s;&|(])\#[^\n]*)}{
-        my ($e, $q, $d) = ($1, $2, $3);
-        defined $e ? $e : defined $q ? "\x27\x27" : defined $d ? ($d =~ /[\$`]/ ? $d : "\"\"") : ""
-      }gsex' 2>/dev/null \
-      || printf '%s' "$scrubbed"
+# gh_cmd_unquote <command> [blank]: the command as the shell runs it, for a gate
+# that looks for a word a quote can hide. A quoted span that is one plain word loses
+# its quotes, so `git "pull"` reads as `git pull` and `-m"x"` as `-mx`; every other
+# span stays quoted, or is emptied with `blank`. A command that a span or a heredoc
+# runs is written out on lines of its own ahead of the text: `$(…)` and a backtick
+# span, in double quotes or not, the script of `sh -c`, a body fed to a shell.
+# Other heredoc bodies and comments go, and backslash-continued lines are
+# joined. One left-to-right pass, as the shell reads it, so an apostrophe inside
+# double quotes, after a backslash or in a comment opens no span. Without perl it
+# falls back to the heredoc scrub, with the quoted spans deleted for `blank`.
+gh_cmd_unquote() {
+  # shellcheck disable=SC2016
+  printf '%s' "$1" | perl -0777 -e '
+    my $blank = shift;
+    my $defs = qr/(?(DEFINE)
+      (?<hd>  (?<!<)<<(?!<)-?[ \t]*["\x27\\]?(?<w>\w+)["\x27]?[^\n]*\n(?:[^\n]*\n)*?\t*\k<w>(?=\n|\)|\z) )
+      (?<sq>  \x27[^\x27]*+\x27 )
+      (?<bt>  `(?:[^`\\]++|\\.)*+` )
+      (?<sub> \$\((?!\() (?&in) \) )
+      (?<in>  (?: [^()\x27"`\\\$<]++ | (?&hd) | \\. | (?&sq) | (?&dq) | (?&bt) | \( (?&in) \) | [\$<] )*+ )
+      (?<dq>  "(?: [^"\\\$`]++ | \\. | (?&sub) | (?&bt) | [\$`] )*+" )
+    )/xs;
+    # The commands that double-quoted text runs.
+    sub runs {
+      my ($t, @run) = @_;
+      while ($t =~ /\G(?:[^\\\$`]++|\\.|(?<S>(?&sub))|(?<B>(?&bt))|.)$defs/gs) {
+        if (defined $+{S}) { push @run, substr($+{S}, 2, -1) }
+        elsif (defined $+{B}) { push @run, substr($+{B}, 1, -1) }
+      }
+      return @run;
+    }
+    sub unquote {
+      my ($t) = @_;
+      my ($out, @run) = ("");
+      while ($t =~ /\G(?:(?<H>(?&hd))|(?<J>\\\n)|(?<C>(?<![^\s;&|(])\#[^\n]*)|(?<Q>(?&sq)|(?&dq))|(?<U>(?&sub)|(?&bt))|(?<O>\\.|[^\\\x27"<\#\$`]++|.))$defs/gsx) {
+        my ($h, $j, $q, $u, $o) = @+{qw(H J Q U O)};
+        if (defined $h) {
+          my $after = substr($t, pos $t);
+          my ($quoted, $rest, $body) = $h =~ /^<<-?[ \t]*(["\x27\\]?)\w+["\x27]?([^\n]*)\n(.*?)[^\n]*\z/s;
+          my ($line) = $out =~ /([^\n]*)\z/;
+          if ("$line $rest" =~ /(?:^|[^\w.\/-])(?:bash|sh|zsh|dash|ksh|source)(?:[^\w.-]|$)/) { push @run, $body }
+          elsif ($quoted eq "") { push @run, runs($body) }
+          $t = $rest . $after;
+          pos($t) = 0;
+        }
+        elsif (defined $j) { $out .= " " }
+        elsif (defined $o) { $out .= $o }
+        elsif (defined $u) {
+          push @run, runs($u);
+          $out .= $blank ? "\$()" : $u;
+        }
+        elsif (defined $q) {
+          my $body = substr($q, 1, -1);
+          my $double = $q =~ /^"/;
+          if ($body =~ /^[\w.\/=:\@%+,~^-]+$/) { $out .= $body; next }
+          if (substr($out, -80) =~ /(?:^|[\s;&|(\/])(?:ba|z|da|k)?sh(?:\s+-\w+)*\s+-\w*c\s+$/) {
+            $body =~ s/\\(["\\\$`])/$1/g if $double;
+            push @run, $body;
+          }
+          elsif ($double) { push @run, runs($body) }
+          $out .= $blank ? $double ? "\"\"" : "\x27\x27" : $q;
+        }
+      }
+      return join("", map { unquote($_) . "\n;\n" } @run) . $out;
+    }
+    print unquote(scalar <STDIN>);
+  ' "${2:-}" 2>/dev/null && return 0
+  if [ -n "${2:-}" ]; then
+    gh_cmd_scrub_heredocs "$1" | tr '\n' ' ' | sed -e "s/'[^']*'//g" -e 's/"[^"]*"//g'
   else
-    printf '%s' "$scrubbed"
+    gh_cmd_scrub_heredocs "$1"
   fi
 }
 

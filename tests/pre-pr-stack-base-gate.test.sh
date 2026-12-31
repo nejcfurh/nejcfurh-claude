@@ -80,6 +80,11 @@ blocks "after cd &&" 'cd /repo && gh pr create --base feature-a --fill'
 blocks "env prefix" 'GH_PROMPT_DISABLED=1 gh pr create --base feature-a --fill'
 blocks "default branch unknown" 'gh pr create -R owner/norepo --base staging --fill'
 
+blocks "base glued to -B" 'gh pr create -Bfeature-a --fill'
+blocks "quoted base glued to -B" 'gh pr create -B"feature-a" --fill'
+blocks "quoted --base=<branch>" 'gh pr create "--base=feature-a" --fill'
+blocks "in a double-quoted substitution" 'url="$(gh pr create --base feature-a --fill)"'
+
 # --- quiet: not a stack, or not answerable ---------------------------------------
 quiet "no --base (default branch)" 'gh pr create --title "feat: a" --fill'
 quiet "default branch that heads an open release PR" 'gh pr create --base staging --fill'

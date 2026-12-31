@@ -42,13 +42,10 @@ esac
 # must not trip it.
 # shellcheck source=hooks/gh-cmd-lib.sh
 . "$(dirname "$0")/gh-cmd-lib.sh"
-scrubbed=$(gh_cmd_scrub_heredocs "$cmd")
-
 # Unquote the two values this gate reads (branch and repo names hold no spaces),
 # then blank every other quoted span, so a title that mentions `--base x` is text.
-scrubbed=$(printf '%s' "$scrubbed" \
-  | sed -E -e "s/(--base|-B|--repo|-R)([= ]+)[\"']([^\"' ]+)[\"']/\1\2\3/g" \
-    -e "s/'[^']*'/''/g" -e 's/"[^"]*"/""/g')
+scrubbed=$(gh_cmd_unquote "$(printf '%s' "$cmd" \
+  | sed -E "s/(--base|-B|--repo|-R)([= ]+)[\"']([^\"' ]+)[\"']/\1\2\3/g")" blank)
 
 # `gh pr create` has to START a command, not appear inside a longer one.
 target=$(printf '%s' "$scrubbed" \
@@ -59,9 +56,9 @@ target=$(printf '%s' "$scrubbed" \
 
 flag_value() { # flag_value <long> <short> — value of the flag in $target, or empty
   printf '%s\n' "$target" \
-    | grep -oE -- "(^|[[:space:]])($1|$2)(=|[[:space:]]+)[^[:space:]]+" \
+    | grep -oE -- "(^|[[:space:]])($1(=|[[:space:]]+)|$2(=|[[:space:]]*))[^[:space:]]+" \
     | head -n 1 \
-    | sed -E "s/^[[:space:]]*($1|$2)(=|[[:space:]]+)//"
+    | sed -E "s/^[[:space:]]*($1(=|[[:space:]]+)|$2(=|[[:space:]]*))//"
 }
 
 base=$(flag_value --base -B)

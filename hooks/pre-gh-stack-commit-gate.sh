@@ -35,11 +35,9 @@ esac
 # merely describes this gate trips it — which is how the gate first fired.
 # shellcheck source=hooks/gh-cmd-lib.sh
 . "$(dirname "$0")/gh-cmd-lib.sh"
-scrubbed=$(gh_cmd_scrub_heredocs "$cmd")
-
-# Then blank quoted spans: a subject is free text and may contain anything,
+# Quoted spans are blanked too: a subject is free text and may contain anything,
 # including something flag-shaped or the name of this very command.
-scrubbed=$(printf '%s' "$scrubbed" | sed -e "s/'[^']*'/''/g" -e 's/"[^"]*"/""/g')
+scrubbed=$(gh_cmd_unquote "$cmd" blank)
 
 # Split on shell separators so `gh stack` has to START a command rather than
 # appear anywhere in a longer script. awk, not sed: BSD sed does not expand \n
@@ -53,9 +51,10 @@ target=$(printf '%s' "$scrubbed" \
 # -A/--all and -u/--update merely stage, and the `git commit` that must follow
 # them is gated like any other, so blocking those would be friction with no
 # safety return. A short bundle containing `m` is -m: this command's only other
-# short flags are A, u and h. Scanned on the matched command alone, so a -m
-# belonging to a different command in the same line is not attributed here.
-printf '%s\n' "$target" | grep -Eq -- '(^|[[:space:]])(-[a-zA-Z]*m[a-zA-Z]*|--message)([[:space:]]|=|$)' || exit 0
+# short flags are A, u and h. The subject may be glued to it (`-m"feat: x"`).
+# Scanned on the matched command alone, so a -m belonging to a different command in
+# the same line is not attributed here.
+printf '%s\n' "$target" | grep -Eq -- '(^|[[:space:]])(-[a-zA-Z]*m|--message([[:space:]]|=|$))' || exit 0
 
 HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/record-gate-block.sh"
 [ -x "$HELPER" ] && "$HELPER" pre-gh-stack-commit-gate "$payload" >/dev/null 2>&1

@@ -48,7 +48,7 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 # A gh write must be a real command word, not text in a quoted span or heredoc.
 # shellcheck source=hooks/gh-cmd-lib.sh
 . "$(dirname "$0")/gh-cmd-lib.sh"
-gh_cmd_strip_literals "$cmd" \
+gh_cmd_unquote "$cmd" blank \
   | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }' \
   | grep -Eq '^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review)|release[[:space:]]+(create|edit)|api)([[:space:]]|$)' \
   || exit 0

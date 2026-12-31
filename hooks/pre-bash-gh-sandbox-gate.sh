@@ -23,7 +23,7 @@ payload=$(cat 2>/dev/null) || exit 0
 
 # Runs on EVERY Bash call: bail on a builtin match before spending a jq.
 case "$payload" in
-  *gh\ * | *push*) : ;;
+  *gh[\ \\\']* | *push*) : ;;
   *) exit 0 ;;
 esac
 
@@ -43,7 +43,7 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 # inside a quoted span that cannot run a command (`grep -E 'foo|gh pr' file`).
 # shellcheck source=hooks/gh-cmd-lib.sh
 . "$(dirname "$0")/gh-cmd-lib.sh"
-if gh_cmd_strip_literals "$cmd" | grep -Eq '(^|[;&|(]|\$\()[[:space:]]*gh[[:space:]]'; then
+if gh_cmd_unquote "$cmd" blank | grep -Eq '(^|[;&|(]|\$\()[[:space:]]*gh[[:space:]]'; then
   hook_warn PreToolUse <<'EOF'
 [gh-sandbox] This runs `gh` inside the sandbox. gh keeps its login in a
 deny-read config file, so it fails or returns NOTHING here — and empty output

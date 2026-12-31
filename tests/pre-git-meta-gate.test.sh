@@ -70,6 +70,22 @@ run_case "-c inside a quoted commit message" 0 'git commit -m "refactor: drop gi
 run_case "--no-index inside a quoted --grep" 0 'git log --grep="the git diff --no-index trick"'
 run_case "trigger words in a non-git command" 0 'echo "git -c core.pager=evil"'
 
+# --- a quote hides no option, and searched-for text is not one -----------------
+run_case "quoted -c" 2 'git "-c" core.pager=x log'
+run_case "single-quoted --exec-path" 2 "git '--exec-path=/tmp/evil' status"
+run_case "quoted --no-index" 2 'git diff "--no-index" /dev/null /etc/hosts'
+run_case "quoted git" 2 '"git" -c core.pager=x log'
+run_case "-c in a double-quoted substitution" 2 'x="$(git -c core.pager=x log)"'
+run_case "-c in an unquoted substitution" 2 'x=$(git -c core.pager=x log)'
+run_case "--no-index after a -G search text" 2 'git diff -G foo --no-index /dev/null /etc/hosts'
+run_case "--no-index as a quoted search text" 0 "git log -S '--no-index' --oneline"
+run_case "--no-index as a path after --" 0 "git log -- '--no-index'"
+run_case "prose about -c in a substituted heredoc" 0 "git commit -m \"\$(cat <<'EOF'
+docs: don't run git -c core.pager=x log
+git \"-c\" core.pager=x log
+EOF
+)\""
+
 # --- bypass -------------------------------------------------------------------
 jq -n --arg cmd 'git -c core.pager=x log' '{tool_input:{command:$cmd}}' \
   | SKIP_GIT_META_GATE=1 bash "$SUT" >/dev/null 2>&1

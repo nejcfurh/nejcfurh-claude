@@ -16,8 +16,7 @@
 # needing the message text re-extract it from the raw command themselves.
 #
 # Known residuals: a wrapper that takes a value argument (`nice -n 10 git push`)
-# and command substitution (`$(git push)`) are not resolved — the same residuals
-# pre-git-meta-gate.sh documents.
+# and command substitution in double quotes (`"$(git push)"`) are not resolved.
 
 # git_cmd_scrub_heredocs <command>: the command with every here-document body
 # that does not run removed, so a body line reading `git checkout -b x` is not

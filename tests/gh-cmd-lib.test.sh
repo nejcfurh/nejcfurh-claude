@@ -97,54 +97,124 @@ check "<<- ends at a tab-indented delimiter" \
 gh pr merge 1" \
   "$(gh_cmd_scrub_heredocs "$(printf 'cat <<-EOF\n\tbody\n\tEOF\ngh pr merge 1')")"
 
-# --- gh_cmd_strip_literals ------------------------------------------------------
+# --- gh_cmd_unquote … blank --------------------------------------------------------
 check "a single-quoted span is blanked" \
   "grep -nE '' README.md" \
-  "$(gh_cmd_strip_literals "grep -nE 'foo|gh pr' README.md")"
+  "$(gh_cmd_unquote "grep -nE 'foo|gh pr' README.md" blank)"
 
 check "a double-quoted span with no expansion is blanked" \
   'grep -nE "" README.md' \
-  "$(gh_cmd_strip_literals 'grep -nE "foo|gh pr" README.md')"
+  "$(gh_cmd_unquote 'grep -nE "foo|gh pr" README.md' blank)"
 
-check "a double-quoted span that runs a command is kept" \
-  'echo "n: $(gh pr list)"' \
-  "$(gh_cmd_strip_literals 'echo "n: $(gh pr list)"')"
+check "a command that a double-quoted span runs is written out" \
+  'gh pr list
+;
+echo ""' \
+  "$(gh_cmd_unquote 'echo "n: $(gh pr list)"' blank)"
 
-check "a double-quoted span with a backtick is kept" \
-  'echo "n: `gh pr list`"' \
-  "$(gh_cmd_strip_literals 'echo "n: `gh pr list`"')"
+check "a command in backticks is written out" \
+  'gh pr list
+;
+echo ""' \
+  "$(gh_cmd_unquote 'echo "n: `gh pr list`"' blank)"
 
 check "a quoted span that crosses lines is blanked as one" \
   'git commit -m ""
 gh pr list' \
-  "$(gh_cmd_strip_literals 'git commit -m "docs: note
+  "$(gh_cmd_unquote 'git commit -m "docs: note
 gh pr create is gated"
-gh pr list')"
+gh pr list' blank)"
 
 check "an apostrophe inside double quotes does not open a single-quoted span" \
   'echo ""; gh pr view 5; echo ""' \
-  "$(gh_cmd_strip_literals 'echo "don'"'"'t"; gh pr view 5; echo "it'"'"'s"')"
+  "$(gh_cmd_unquote 'echo "don'"'"'t"; gh pr view 5; echo "it'"'"'s"' blank)"
 
 check "an escaped quote opens no span" \
   "echo \\'; gh pr view 5; echo \\'" \
-  "$(gh_cmd_strip_literals "echo \\'; gh pr view 5; echo \\'")"
+  "$(gh_cmd_unquote "echo \\'; gh pr view 5; echo \\'" blank)"
 
 check "a comment is blanked, so its apostrophe opens no span" \
   '
 gh pr view 5' \
-  "$(gh_cmd_strip_literals "# it's
+  "$(gh_cmd_unquote "# it's
 gh pr view 5
-# that's all")"
+# that's all" blank)"
 
 check "a # inside a word is not a comment" \
   'echo a#b; gh pr view 5' \
-  "$(gh_cmd_strip_literals 'echo a#b; gh pr view 5')"
+  "$(gh_cmd_unquote 'echo a#b; gh pr view 5' blank)"
 
 check "a heredoc body is removed before quotes are blanked" \
-  "cat >f <<''" \
-  "$(gh_cmd_strip_literals "cat >f <<'EOF'
+  "cat >f " \
+  "$(gh_cmd_unquote "cat >f <<'EOF'
 gh pr comment 4
-EOF")"
+EOF" blank)"
+
+check "a quoted plain word loses its quotes" \
+  'git pull -mx --base=feat/a' \
+  "$(gh_cmd_unquote "git \"pull\" -m'x' \"--base=feat/a\"" blank)"
+
+check "the script of sh -c is written out" \
+  "gh pr view 5
+;
+bash -lc ''" \
+  "$(gh_cmd_unquote "bash -lc 'gh pr view 5'" blank)"
+
+check "an escaped substitution runs nothing" \
+  'echo ""' \
+  "$(gh_cmd_unquote 'echo "\$(gh pr list) \`gh pr list\`"' blank)"
+
+check "an unbalanced heredoc body in a substitution stays data" \
+  "cat  -
+
+;
+git commit -m \"\" && git push" \
+  "$(gh_cmd_unquote "git commit -m \"\$(cat <<'EOF' -
+don't (1) say \"gh pr merge\" x)
+EOF
+)\" && git push" blank)"
+
+check "an unquoted heredoc keeps only what its substitutions run" \
+  "gh pr list
+;
+cat  > n
+echo after" \
+  "$(gh_cmd_unquote 'cat <<EOF > n
+it'"'"'s $(gh pr list) gh pr merge
+EOF
+echo after' blank)"
+
+check "a body fed to a shell is written out" \
+  "gh pr merge 1
+
+;
+bash " \
+  "$(gh_cmd_unquote "bash <<'EOF'
+gh pr merge 1
+EOF" blank)"
+
+check "a here-string and a shift open no heredoc" \
+  'grep x <<<WORD
+echo $(( 1 << n ))
+gh pr merge 1' \
+  "$(gh_cmd_unquote 'grep x <<<WORD
+echo $(( 1 << n ))
+gh pr merge 1' blank)"
+
+check "a backslash-continued line is joined" \
+  'gh pr    merge 1' \
+  "$(gh_cmd_unquote 'gh pr \
+  merge 1' blank)"
+
+check "without blank, a span of several words keeps its quotes" \
+  'gh pr comment 5 --body "a b"' \
+  "$(gh_cmd_unquote 'gh pr "comment" 5 --body "a b"')"
+
+mkdir "${TMPDIR:-/tmp}/noperl.$$" && ln -s "$(command -v tr)" "$(command -v sed)" "$(command -v awk)" "${TMPDIR:-/tmp}/noperl.$$/"
+check "without perl, heredoc bodies and quoted spans still go" \
+  "git commit -m  && gh pr merge 1" \
+  "$(PATH="${TMPDIR:-/tmp}/noperl.$$" gh_cmd_unquote 'git commit -m "gh pr merge" && gh pr merge 1' blank | sed 's/ *$//')"
+rm -r "${TMPDIR:-/tmp}/noperl.$$"
 
 # --- gh_cmd_cd_target -----------------------------------------------------------
 check "cd then &&" "/repo/a" "$(gh_cmd_cd_target 'cd /repo/a && gh pr create')"

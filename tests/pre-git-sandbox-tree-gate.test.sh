@@ -113,6 +113,22 @@ run_case "pull in a heredoc fed to bash" 2 "bash <<'EOF'
 git pull --ff-only origin main
 EOF"
 
+# --- a quote hides no word -----------------------------------------------------
+run_case "quoted subcommand" 2 'git "pull"'
+run_case "quoted stash action" 2 "git stash 'pop'"
+run_case "pull in a double-quoted substitution" 2 'out="$(git pull 2>&1)"'
+run_case "subcommand on a continued line" 2 'git -C /tmp/repo \
+  pull'
+run_case "checkout beside a command that has a --" 2 'git checkout main && git log -- src/file.ts'
+run_case "checkout of a quoted pathspec" 0 'git checkout origin/main -- "src/file.ts"'
+run_case "checkout -- on a continued line" 0 'git checkout origin/main \
+  -- src/file.ts'
+run_case "prose about a pull in a substituted heredoc" 0 "git commit -m \"\$(cat <<'EOF'
+docs: don't run \"git pull\" (it half-applies)
+git pull
+EOF
+)\""
+
 # --- bypass -------------------------------------------------------------------
 SKIP_GIT_SANDBOX_TREE_GATE=1 run_case "SKIP env bypasses the gate" 0 'git pull --ff-only origin main'
 

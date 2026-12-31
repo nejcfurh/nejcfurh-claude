@@ -152,6 +152,25 @@ EOF
 run_case "quoted merge path in a commit message allowed" 0 \
   "git commit -m \"fix: block gh api 'repos/o/r/pulls/5/merge' and mergePullRequest(input)\""
 
+run_case "quoted merge subcommand blocked" 2 \
+  'gh pr "merge" 5'
+
+run_case "merge in a double-quoted substitution blocked" 2 \
+  'out="$(gh pr merge 5 --squash)"'
+
+run_case "gh api merge in a double-quoted substitution blocked" 2 \
+  'sha="$(gh api -X PUT "repos/o/r/pulls/5/merge" --jq .sha)"'
+
+run_case "merge between two apostrophes in prose blocked" 2 \
+  'echo "it'"'"'s ready"; gh pr merge 5; echo "it'"'"'s done"'
+
+run_case "merge in a comment allowed" 0 \
+  "# don't gh pr merge 5
+gh pr view 5"
+
+run_case "merge text in a body beside a substitution allowed" 0 \
+  'gh pr create --title t --body "$(date): the gate blocks gh pr merge"'
+
 # Bypass env var must allow anything through.
 jq -n --arg cmd 'gh pr merge 123' '{tool_input:{command:$cmd}}' \
   | SKIP_MERGE_GATE=1 bash "$SUT" >/dev/null 2>&1

@@ -10,11 +10,9 @@
 # Runs first in the dispatcher and is subcommand-agnostic. `-c` / `--exec-path`
 # are matched ONLY as git-LEVEL options (before the subcommand): a commit-level
 # `git commit -c <commit>` reuses a message and stays allowed, as do `-C <path>`,
-# `--git-dir`, and `--no-pager`. Known residuals (shared with every git gate):
-# command substitution `$(git -c …)` and env-var injection (GIT_SSH_COMMAND=…,
-# GIT_CONFIG_*) are not reachable here — the `Bash(git *)` matcher never routes
-# a non-git-leading command to the dispatcher, and env-prefix forms are the
-# sandbox layer's job.
+# `--git-dir`, and `--no-pager`. Known residuals: `bash -c 'git -c …'`, which the
+# `Bash(git *)` matcher does not route to the dispatcher, and env-var injection
+# (GIT_SSH_COMMAND=…, GIT_CONFIG_*), which is the sandbox layer's job.
 # Bypass: set SKIP_GIT_META_GATE to any non-empty value.
 
 set -u
@@ -28,14 +26,11 @@ payload=$(cat 2>/dev/null) || exit 0
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 [ -n "$cmd" ] || exit 0
 
-# Drop here-document bodies that do not run and join backslash-continued lines
-# (a flag on a continuation line is still part of this invocation), then blank
-# quoted spans so data cannot trip the scan (\047 = single quote; awk reads the
-# whole input as one record via RS="\001").
-# shellcheck source=hooks/git-cmd-lib.sh
-. "$(dirname "$0")/git-cmd-lib.sh"
-cmd=$(git_cmd_scrub_heredocs "$cmd" | awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }')
-scan=$(printf '%s' "$cmd" | awk 'BEGIN{RS="\001"} {gsub("\"[^\"]*\"","\"\""); gsub("\047[^\047]*\047","\047\047"); printf "%s", $0}')
+# Quoted data is blanked so it cannot trip the scan, but a quoted option (`git "-c"`)
+# is still an option, and a flag on a continued line is still part of this command.
+# shellcheck source=hooks/gh-cmd-lib.sh
+. "$(dirname "$0")/gh-cmd-lib.sh"
+scan=$(gh_cmd_unquote "$cmd" blank)
 
 block() {
   "$(dirname "$0")/record-gate-block.sh" "pre-git-meta-gate" "$payload" 2>/dev/null || true
@@ -81,6 +76,8 @@ scan_segment() {
       esac
     else
       case "$tok" in
+        --) return 0 ;;
+        -S|-G|-e|--grep) shift ;;  # consumes a search text, which may read --no-index
         --no-index|--no-index=*)
           block "git --no-index ('$tok') reads files outside the repo." ;;
       esac

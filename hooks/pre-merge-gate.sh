@@ -17,12 +17,11 @@ payload=$(cat 2>/dev/null) || exit 0
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 
 # Strip heredoc bodies and quoted spans before matching — 'gh pr merge'
-# inside a PR body or commit message is prose, not a merge. Heredocs go
-# first (they are line-based); then newlines are collapsed so multi-line
-# quoted arguments strip as one span.
+# inside a PR body or commit message is prose, not a merge. A merge that a
+# quoted `$(…)` runs is not prose, and stays.
 # shellcheck source=hooks/gh-cmd-lib.sh
 . "$(dirname "$0")/gh-cmd-lib.sh"
-stripped=$(gh_cmd_scrub_heredocs "$cmd" | tr '\n' ' ' | sed -e "s/'[^']*'//g" -e 's/"[^"]*"//g')
+stripped=$(gh_cmd_unquote "$cmd" blank | tr '\n' ' ')
 
 # api_merge_call: true when a `gh api` call has a merge path as its endpoint, or
 # is a graphql call whose query merges or arms auto-merge. The strip above deletes
@@ -43,7 +42,7 @@ api_merge_call() {
 
   # The tokenizer splits a word at an unquoted brace or parenthesis, so `{owner}`,
   # `${N}` and `pulls/$(…)/merge` are flattened first.
-  gh_cmd_scrub_heredocs "$cmd" \
+  gh_cmd_scrub_heredocs "$(gh_cmd_unquote "$cmd")" \
     | sed -E -e 's/[{]([A-Za-z_][A-Za-z0-9_]*)[}]/\1/g' -e 's#pulls/[$][(][^)]*[)]/merge#pulls/N/merge#g' \
     | _git_cmd_tokenize \
     | awk -v mutation="$mutation" -v elsewhere="$elsewhere" '
