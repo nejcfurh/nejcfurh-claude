@@ -19,7 +19,7 @@ Trivial bypass: typos, single-line fixes, version bumps, config tweaks — skip 
 
 ## Loops
 
-- For tasks with a verifiable finish line, prefer `/goal` with deterministic stop criteria and a turn cap, e.g. `/goal all /verify-done checks pass, stop after 5 tries`. For recurring external checks (PR reviews arriving, CI runs), use `/loop <interval> <prompt>` instead of polling manually or building custom watchers.
+- For tasks with a verifiable finish line, prefer `/goal` with deterministic stop criteria and a turn cap, e.g. `/goal all /verify-done checks pass, stop after 5 tries`. For external checks (PR reviews, CI), wait on an event (the app's PR monitor, a `Monitor` until-loop); use `/loop` only when no event exists.
 - Every loop declares its budgets up front: max attempts (default 5), zero new dependencies, zero scope expansion.
 - Loops only get machine-checkable work (lint fixes, dependency bumps, CI triage, flaky-test reproduction). Never auth, payments, architecture, or anything where "done" is a judgment call.
 ## Behavioral rules
