@@ -2,8 +2,8 @@
 # PreToolUse (Bash, git commit): block AI attribution footers in commit messages,
 # including a message read from a file with -F/--file.
 # PreToolUse (Write|Edit): block writing a Claude/Anthropic attribution trailer.
-# A message file the agent writes can be committed through `!`, which runs in the
-# user's shell where no agent hook fires; write time is the last point we see it.
+# The user can commit a message file the agent wrote from their own Terminal tab,
+# where no agent hook fires; write time is the last point we see it.
 # Bypass: set SKIP_COAUTHOR_GATE to any non-empty value.
 
 set -u
