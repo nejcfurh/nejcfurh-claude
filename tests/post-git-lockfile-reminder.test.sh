@@ -68,8 +68,9 @@ setup() { # setup [lockfile]
   unset GIT_COMMITTER_DATE
 }
 
+# The default is long, so several checks can follow one real move on a slow runner.
 payload() { # payload <cwd> <command> [duration-ms]
-  jq -cn --arg d "$1" --arg c "$2" --argjson ms "${3:-900}" \
+  jq -cn --arg d "$1" --arg c "$2" --argjson ms "${3:-60000}" \
     '{session_id:"s", hook_event_name:"PostToolUse", tool_name:"Bash", cwd:$d,
       tool_input:{command:$c}, tool_response:{stdout:"",stderr:""}, duration_ms:$ms}'
 }
@@ -101,7 +102,13 @@ check "the working tree is left as it was" "$before" "$(git -C "$clone" status -
 check "git -C <dir> pull from another directory" fire "$(verdict "$(payload "$TMP" "git -C $clone pull --ff-only")")"
 check "cd <dir> && git pull" fire "$(verdict "$(payload "$TMP" "cd $clone && git pull --ff-only 2>&1 | tail -3")")"
 check "a quoted subcommand" fire "$(verdict "$(payload "$clone" 'git "pull" --ff-only')")"
+
+setup
+git -C "$clone" pull -q --ff-only
 check "a missing duration" fire "$(verdict "$(payload "$clone" 'git pull' | jq -c 'del(.duration_ms)')")"
+
+setup
+git -C "$clone" pull -q --ff-only
 check "a duration of the wrong type" fire "$(verdict "$(payload "$clone" 'git pull' | jq -c '.duration_ms = {"a":1}')")"
 
 setup
@@ -161,6 +168,7 @@ check "a pull that moved nothing" silent "$(verdict "$(payload "$clone" 'git pul
 setup
 GIT_COMMITTER_DATE="$(($(date +%s) - 600)) +0000" git -C "$clone" pull -q --ff-only
 check "a move made before this command" silent "$(verdict "$(payload "$clone" 'git pull')")"
+check "and it fires when the command ran that long" fire "$(verdict "$(payload "$clone" 'git pull' 900000)")"
 echo dirty >"$clone/code"
 git -C "$clone" checkout -- code
 check "git checkout -- <file>" silent "$(verdict "$(payload "$clone" 'git checkout -- code')")"

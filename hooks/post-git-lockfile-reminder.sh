@@ -16,6 +16,8 @@
 
 set -u
 
+# Read first: the window below ends where the command ended, not after the parsing.
+now=$(date +%s)
 payload=$(cat 2>/dev/null) || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
@@ -64,8 +66,8 @@ fi
 
 ms=$(printf '%s' "$payload" | jq -r '.duration_ms // 5000 | floor' 2>/dev/null) || ms=5000
 case "$ms" in '' | *[!0-9]*) ms=5000 ;; esac
-# Reflog times are whole seconds, so allow one more.
-since=$(($(date +%s) - ms / 1000 - 1))
+# Reflog times are whole seconds, and a loaded machine starts the hook late.
+since=$((now - ms / 1000 - 2))
 
 # moved_range <top>: "<old> <new>" for the checkout's moves since $since, or nothing.
 moved_range() {
