@@ -157,6 +157,8 @@ What you skipped or did not check goes at the end of the reply (the ladder in `C
 
 **A heredoc is only literal when its delimiter is quoted.** `<<EOF` runs backticks and substitutes `$name` in the body; write `<<'EOF'` whenever the body is meant verbatim.
 
+**Deletes that do not stop the session**: `rm` or `rm -r` on a literal path. `rm -rf` is refused, and a target built from two variables (`"$S/$v"`) waits for the user, even in auto mode.
+
 **Chain dependent shell steps with `&&`, never `;` or a newline.** When the preparing step fails (a patch script, a build, a fetch), a `;`-chained capture, publish or test still runs on stale input and reports success.
 
 ## Measuring a change
