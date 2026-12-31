@@ -527,16 +527,19 @@ history_default_shared_by_worktrees() (
 )
 check "by default a repository and its worktrees share one history in the git directory" history_default_shared_by_worktrees
 
+# macOS git warns with a random file name per call when the sandbox denies its
+# xcrun cache, which happens under a HOME that has no cache yet.
+comparable() { sed -e '/xcrun_db/d' -e 's/([0-9]*s)//'; }
 history_failure_is_harmless() {
   local repo plan with without
   guard_setup || return 1
   : >"$out/a-file"
   write_plan "check${T}true"
-  without=$(VERIFY_RUN_HISTORY_FILE="$hist" run | sed 's/([0-9]*s)//') || return 1
+  without=$(VERIFY_RUN_HISTORY_FILE="$hist" run | comparable) || return 1
   with=$(VERIFY_RUN_HISTORY_FILE="$out/a-file/durations.tsv" run) || return 1
-  [ "$(printf '%s\n' "$with" | sed 's/([0-9]*s)//')" = "$without" ] || return 1
+  [ "$(printf '%s\n' "$with" | comparable)" = "$without" ] || return 1
   with=$(VERIFY_RUN_HISTORY_FILE="$out" run) || return 1
-  [ "$(printf '%s\n' "$with" | sed 's/([0-9]*s)//')" = "$without" ]
+  [ "$(printf '%s\n' "$with" | comparable)" = "$without" ]
 }
 check "a history that cannot be written changes neither the result nor the output" history_failure_is_harmless
 
