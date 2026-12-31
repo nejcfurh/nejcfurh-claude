@@ -80,16 +80,19 @@ holds_update "scripts/evil.sh"                   "scripts/ update"
 holds_update "tests/evil.test.sh"                "tests/ update"
 holds_update ".claude/workflows/evil.js"         "workflow-script update"
 holds_update "settings.json"                     "settings.json update"
+holds_update "skills/foo/scripts/run.sh"          "skill script update"
+holds_update "skills/foo/scripts/capture.mjs"     "skill .mjs update"
 
 # A passive-only update must still fast-forward, or the hold is useless.
 make_pair
 home=$(fresh_home)
-(cd "$upstream" && mkdir -p rules skills/foo \
+(cd "$upstream" && mkdir -p rules skills/foo/references \
   && echo "rule" > rules/new.md && echo "skill" > skills/foo/SKILL.md \
+  && echo "ref" > skills/foo/references/detail.md \
   && git add rules skills && git commit -q -m "docs: passive only")
 out=$(HOME="$home" CLAUDE_CONFIG_REPO="$clone" bash "$SUT")
 case "$out" in *"updated: pulled"*) rc=0 ;; *) rc=1 ;; esac
-check "rules/ and skills/ update still fast-forwards (said: ${out:-<silent>})" "$rc"
+check "rules/ and skills/ Markdown update still fast-forwards (said: ${out:-<silent>})" "$rc"
 rm -rf "$upstream" "$clone" "$home"
 
 # Behind but dirty -> notice, no merge.

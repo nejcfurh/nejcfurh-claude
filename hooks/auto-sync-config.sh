@@ -56,20 +56,21 @@ fi
 # settings.json it missed every other executable path in the repo — a commit
 # touching only tests/run-all.sh or .claude/workflows/*.js fast-forwarded
 # unattended, and /verify-done then executed it. A new executable directory would
-# have been missed the same way, silently.
+# have been missed the same way, silently. Under skills/ only Markdown is
+# passive: skills ship scripts beside their SKILL.md.
 changed=$(git diff --name-only HEAD..origin/main 2>/dev/null)
 executable_change=0
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   case "$path" in
-    rules/*|skills/*|agents/*|docs/*|CLAUDE.md|README.md|NOTICE.md|LICENSE|.gitignore|.gitattributes) : ;;
+    rules/*|skills/*.md|agents/*|docs/*|CLAUDE.md|README.md|NOTICE.md|LICENSE|.gitignore|.gitattributes) : ;;
     *) executable_change=1; break ;;
   esac
 done <<EOF
 $changed
 EOF
 if [ "$executable_change" -eq 1 ]; then
-  echo "[config-sync] config repo is $behind commit(s) behind origin/main, but the update touches paths outside the passive set (rules/, skills/, agents/, docs) -- review and merge manually: (cd \"$repo\" && git log HEAD..origin/main && git merge --ff-only origin/main)"
+  echo "[config-sync] config repo is $behind commit(s) behind origin/main, but the update touches paths outside the passive set (rules/, Markdown in skills/, agents/, docs) -- review and merge manually: (cd \"$repo\" && git log HEAD..origin/main && git merge --ff-only origin/main)"
   exit 0
 fi
 
