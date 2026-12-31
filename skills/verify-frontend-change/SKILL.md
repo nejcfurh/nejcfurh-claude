@@ -5,7 +5,11 @@ description: Verify a UI change end-to-end in a running app before declaring it 
 
 Never report a UI change as complete based on a successful edit, typecheck, or test run alone. Verify it the way a human reviewer would — in the running app.
 
-## First: is in-app verification reachable?
+## First: the project's own map
+
+Look in the project's `.claude/skills/` for a skill that launches or verifies this app (`verify-*`, `*-app-testing` or similar). Read it even if it is manual-invocation only. If it has a page per feature area, open the page for the area you changed, run every entry point it lists and apply its gotchas. If your change adds, moves or removes an entry point, update that page in the same PR. With no such skill, continue below.
+
+## Then: is in-app verification reachable?
 
 Before starting a dev server or writing any workaround, check whether the app can actually be driven here. It **cannot** when the affected surface is auth-gated (or behind a flag/paywall), **and** no local backend is running to authenticate against, **and** no browser tool is available. When that is the case, stop — do not engineer your way in:
 
@@ -15,8 +19,8 @@ Before starting a dev server or writing any workaround, check whether the app ca
 
 ## Web (React / Next.js)
 
-1. **Run it**: start the dev server (project's package manager) and open the affected page in the browser. If a browser tool is available (Chrome DevTools MCP, Playwright), drive it directly; otherwise ask the user to open the page and confirm.
-2. **Interact with the change directly**: for a new or changed control (button, input, toggle, dialog), actually use it — click, type, submit — and confirm the expected state change. Capture before/after screenshots when the change is visual.
+1. **Run it**: start the dev server (project's package manager) and open the affected page in the browser. Before you drive, confirm the instance is this checkout's and serves your change: identify the app from its response and find something only your change could produce. If a browser tool is available (Chrome DevTools MCP, Playwright), drive it directly; otherwise ask the user to open the page and confirm.
+2. **Interact with the change directly**: for a new or changed control (button, input, toggle, dialog), actually use it — click, type, submit — and confirm the expected state change. Reach the change by every entry point a user has (button, menu, shortcut, URL). Check cancel as well as success. Where it saves something, reload and read it back. Capture before/after screenshots when the change is visual.
    - **Read each changed region cropped at native size**, not the full-page capture scaled to fit: a few pixels of misalignment, a wrap or a clipped edge disappear at thumbnail scale and are obvious to a reader at 1:1.
    - **Where a row mixes type sizes** (a large letter or number beside smaller text, an icon beside a label), check that the text baselines line up. A flex row aligns top edges unless told to align baselines, so the larger text sits visibly low. Measure it when in doubt: a zero-height inline-block appended at the start of each text element reports its first-line baseline.
 3. **Console must be clean**: zero new errors or warnings (hydration warnings count). Check the network tab for failed or duplicate requests introduced by the change.
