@@ -72,9 +72,18 @@ printf '%s\0' "${suites[@]}" | xargs -0 -n 1 -P "$jobs" bash -c '
   bash "$2" >"$1/$name.out" 2>&1 || : >"$1/$name.failed"
 ' run-suite "$LOG_DIR"
 
+# Exit 0 alone does not show that a suite checked anything: an early exit or an
+# empty case list is green too. Evidence is a "PASS: …" line or a non-zero
+# count, "[name: ]N passed, N failed" or "passed: N, failed: N".
+check_ran_re='^(PASS: |([^ ]+: )?[1-9][0-9]* passed, [0-9]+ failed|passed: [1-9][0-9]*, failed: [0-9]+)'
+
 failed=0
 for name in "${names[@]}"; do
   [ -f "$LOG_DIR/$name.out" ] || : >"$LOG_DIR/$name.failed"
+  if [ ! -f "$LOG_DIR/$name.failed" ] && ! grep -qE "$check_ran_re" "$LOG_DIR/$name.out"; then
+    printf '\n=== VACUOUS %s: passed, but its output shows no checks ran\n' "$name" >>"$LOG_DIR/$name.out"
+    : >"$LOG_DIR/$name.failed"
+  fi
   [ -f "$LOG_DIR/$name.failed" ] && failed=1
 done
 
