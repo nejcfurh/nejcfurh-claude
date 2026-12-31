@@ -17,12 +17,14 @@
 #
 # Context size is read from the transcript: the prompt-token usage of the
 # last main-chain assistant message (input + cache reads + cache writes).
-# The window size is NOT in the transcript — default 200000; sessions on a
-# 1M-context model should set CONTEXT_WINDOW_TOKENS=1000000 in the `env` block of
-# ~/.claude/settings.json. NOT settings.local.json: Claude Code reads that variant
-# at project scope only, so a value put there is silently ignored and this hook
-# nudges at 100k — 10% of the real window. Thresholds: CONTEXT_NUDGE_PERCENT,
-# a comma-separated list ("50,75,90"); a single value still means a single tier.
+# The window that counts is the auto-compact window, not the model's: compaction
+# runs as usage nears it, so a tier above it never fires. It is NOT in the
+# transcript — default 200000; keep CONTEXT_WINDOW_TOKENS in the `env` block of
+# ~/.claude/settings.json equal to `autoCompactWindow` there. NOT
+# settings.local.json: Claude Code reads that variant at project scope only, so a
+# value put there is silently ignored and this hook nudges at 100k whatever the
+# real window is. Thresholds: CONTEXT_NUDGE_PERCENT, a comma-separated list
+# ("50,75,90"); a single value still means a single tier.
 
 set -u
 
