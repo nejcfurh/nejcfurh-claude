@@ -172,6 +172,37 @@ run_case "--reuse-message exempt" 0                'git commit --reuse-message=H
 run_case "message mentioning -c is still checked" 2 'git commit -m "wip: pass -c to jq"'
 run_case "message mentioning -C is still checked" 2 'git commit -m "wip -C"'
 
+# --fixup, --squash and --allow-empty-message are exempt on the same
+# terms: as flags of the commit, never as text elsewhere on the command.
+run_case "--squash passes through" 0               'git commit --squash HEAD'
+run_case "--fixup= passes through" 0               'git commit --fixup=amend:HEAD'
+run_case "--squash= passes through" 0              'git commit --squash=HEAD -m "note"'
+run_case "--allow-empty-message passes through" 0  'git commit --allow-empty-message -m "x"'
+run_case "message mentioning --amend is still checked" 2 'git commit -m "wip: use --amend here"'
+run_case "message mentioning --fixup is still checked" 2 'git commit -m "wip --fixup"'
+run_case "message mentioning --squash is still checked" 2 'git commit -m "--squash merges only"'
+run_case "body mentioning --allow-empty-message is still checked" 2 'git commit -m "wip
+
+--allow-empty-message"'
+run_case "--squash of another command is still checked" 2 \
+  'git commit -m "wip stuff" && gh pr merge 5 --squash'
+run_case "heredoc mentioning --amend is still checked" 2 \
+  'cat > body.md <<'\''EOF'\''
+--amend
+EOF
+git commit -m "wip stuff"'
+
+# --amend keeps the old message unless the command gives a new one.
+run_case "bare --amend passes through" 0           'git commit --amend'
+run_case "--amend -C reuse exempt" 0               'git commit --amend -C HEAD'
+run_case "--amend -m with bad subject blocked" 2   'git commit --amend -m "wip"'
+run_case "--amend -m with valid subject allowed" 0 'git commit --amend -m "feat: ok"'
+run_case "--amend after a bad message blocked" 2   'git commit -m "wip" --amend'
+run_case "--amend -F - heredoc with bad subject blocked" 2 \
+  'git commit --amend -F - <<'\''EOF'\''
+wip stuff
+EOF'
+
 # A body must not rescue an invalid subject, and must not break a valid one.
 run_case "multi-line valid subject allowed" 0 'git commit -m "feat: ok
 
