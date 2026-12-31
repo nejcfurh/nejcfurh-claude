@@ -23,7 +23,7 @@ library application support scratch workspaces workspace src code repo repos tmp
 app apps web site sites api backend frontend mobile ios android server client public main
 test tests spec dist build node modules claude anthropic github gitlab com org net www
 plugins plugin studio design designs config configs hooks rules skills skill agents notes review
-data assets images static shared common core utils lib libs bin scripts script cwd"
+data assets images static shared common core utils lib libs bin scripts script cwd local video videos"
 
 # leak_self_terms <repo-root> — the guarded repo's own identity: the segments of its
 # origin owner/name and of its main checkout's folder name. The project list holds
@@ -79,6 +79,11 @@ leak_project_terms() {
   for name in "$dir"/*; do
     [ -d "$name" ] || continue
     name=${name##*/}
+    # A session in a scratch or system temp folder is no engagement, and its random
+    # segments and task words are no names. A clone directly under /tmp keeps its name.
+    case "$name" in
+      -private-tmp-claude-* | -tmp-claude-* | -private-var-folders-* | -var-folders-*) continue ;;
+    esac
     # A Claude worktree folder is its parent project plus `--claude-worktrees-<branch>`.
     # The branch words are generic task vocabulary, not an engagement, so keep the parent only.
     name=${name%%--claude-worktrees-*}
