@@ -29,6 +29,11 @@
 # another waits up to $VERIFY_DONE_WAIT seconds (default 240) for a slot.
 # Parallel sessions each starting a full test run otherwise ask for several
 # times the machine's cores. VERIFY_DONE_SLOTS=0 turns the cap off.
+#
+# Each check and test line that ran appends `date<TAB>repo<TAB>label: plan
+# command<TAB>seconds<TAB>PASS|FAIL` to verify-run-history.tsv in the shared
+# git directory ($VERIFY_RUN_HISTORY_FILE overrides it), for /retro usage.
+# Not ~/.claude/state: the sandbox this script runs in cannot write there.
 set -u
 
 orig_args=("$@")
@@ -149,13 +154,14 @@ done < <(tail -n +2 "$plan")
 cmds=()
 labels=()
 fulls=()
+plan_cmds=()
 uses_tests=""
 while IFS=$'\t' read -r kind cmd scoped; do
   case "$kind" in
-    check) cmds+=("$cmd"); labels+=("check"); fulls+=("") ;;
+    check) cmds+=("$cmd"); labels+=("check"); fulls+=(""); plan_cmds+=("$cmd") ;;
     test)
       if [ "$mode" = "full" ] || [ -z "$scoped" ]; then
-        cmds+=("$cmd"); labels+=("test (full)"); fulls+=("")
+        cmds+=("$cmd"); labels+=("test (full)"); fulls+=(""); plan_cmds+=("$cmd")
         continue
       fi
       run="$scoped"
@@ -166,7 +172,7 @@ while IFS=$'\t' read -r kind cmd scoped; do
         echo "=== SKIP test (scoped): no related tests for: $cmd"
         continue
       fi
-      cmds+=("$run"); labels+=("test (scoped)"); fulls+=("$cmd") ;;
+      cmds+=("$run"); labels+=("test (scoped)"); fulls+=("$cmd"); plan_cmds+=("$cmd") ;;
   esac
 done < <(tail -n +2 "$plan")
 
@@ -202,6 +208,17 @@ for pass_kind in check test; do
     i=$((i + 1))
   done
 done
+
+common_dir=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+history="${VERIFY_RUN_HISTORY_FILE:-$common_dir/verify-run-history.tsv}"
+repo_name=$(basename "$(dirname "$common_dir")")
+record_duration() { # record_duration <index> <status> — a failed append never changes the result
+  {
+    mkdir -p "$(dirname "$history")" &&
+      printf '%s\t%s\t%s: %s\t%s\t%s\n' "$(date +%Y-%m-%d)" "$repo_name" "${labels[$1]}" \
+        "${plan_cmds[$1]}" "$(cat "$log_dir/$1.secs")" "$2" >>"$history"
+  } 2>/dev/null || true
+}
 
 failed=0
 # Runner output that means "zero tests ran" (vitest, jest, pytest).
@@ -252,6 +269,7 @@ while [ "$i" -lt "${#cmds[@]}" ]; do
     status=FAIL
   fi
   [ "$status" = "FAIL" ] && failed=1
+  record_duration "$i" "$status"
   echo "=== $status ${labels[$i]} ($(cat "$log_dir/$i.secs" 2>/dev/null)s): ${cmds[$i]}"
   if [ "$status" = "FAIL" ]; then
     cat "$log_dir/$i.out"

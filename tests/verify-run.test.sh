@@ -488,6 +488,58 @@ list_removed_after_run() {
 }
 check "the changed-files list is removed when the run ends" list_removed_after_run
 
+# --- Duration history ---
+# One line per check that ran, under the repository's name even from a linked
+# worktree, and never a reason for the run itself to fail.
+hist="$out/durations.tsv"
+today=$(date +%Y-%m-%d)
+
+history_one_line_per_check() {
+  rm -f "$out"/*
+  write_plan "check${T}sleep 1" "check${T}exit 1" "test${T}echo full${T}echo scoped {files}"
+  VERIFY_RUN_HISTORY_FILE="$hist" run >/dev/null
+  local name
+  name=$(basename "$repo")
+  [ "$(wc -l <"$hist" | tr -d ' ')" = 2 ] \
+    && head -1 "$hist" | grep -qE "^$today$T$name${T}check: sleep 1${T}[1-9][0-9]*${T}PASS\$" \
+    && tail -1 "$hist" | grep -qE "^$today$T$name${T}check: exit 1${T}[0-9]+${T}FAIL\$"
+}
+check "each check that ran adds date, repo, label, seconds and result; a skipped one adds none" history_one_line_per_check
+
+history_names_the_plan_command() {
+  rm -f "$out"/*
+  write_plan "test${T}echo suite${T}echo {tests}"
+  VERIFY_RUN_HISTORY_FILE="$hist" run >/dev/null
+  [ "$(cut -f3 "$hist")" = "test (scoped): echo suite" ]
+}
+check "a scoped test is recorded under its plan command, not its expanded file list" history_names_the_plan_command
+
+history_default_shared_by_worktrees() (
+  guard_setup || exit 1
+  wt="$out/linked-worktree"
+  git -C "$repo" worktree add -q -b work/linked "$wt" main || exit 1
+  write_plan "check${T}true"
+  run >/dev/null
+  (cd "$wt" && bash "$SUT" --base main >/dev/null 2>&1)
+  got=$(cut -f2 "$repo/.git/verify-run-history.tsv")
+  git -C "$repo" worktree remove --force "$wt"
+  [ "$got" = "$(basename "$repo")"$'\n'"$(basename "$repo")" ]
+)
+check "by default a repository and its worktrees share one history in the git directory" history_default_shared_by_worktrees
+
+history_failure_is_harmless() {
+  local repo plan with without
+  guard_setup || return 1
+  : >"$out/a-file"
+  write_plan "check${T}true"
+  without=$(VERIFY_RUN_HISTORY_FILE="$hist" run | sed 's/([0-9]*s)//') || return 1
+  with=$(VERIFY_RUN_HISTORY_FILE="$out/a-file/durations.tsv" run) || return 1
+  [ "$(printf '%s\n' "$with" | sed 's/([0-9]*s)//')" = "$without" ] || return 1
+  with=$(VERIFY_RUN_HISTORY_FILE="$out" run) || return 1
+  [ "$(printf '%s\n' "$with" | sed 's/([0-9]*s)//')" = "$without" ]
+}
+check "a history that cannot be written changes neither the result nor the output" history_failure_is_harmless
+
 rm -rf "${guard_repos[@]}"
 rm -rf "$repo" "$out" "$VERIFY_LOCK_DIR" "$probe_dir" "$fakebin"
 
