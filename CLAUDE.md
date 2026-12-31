@@ -1,6 +1,6 @@
 # Global Rules
 
-These apply to every project; project-level CLAUDE.md files override where they conflict. Detailed conventions live in `rules/` (loaded automatically each session).
+These apply to every project; project-level CLAUDE.md files override where they conflict. Detailed conventions live in `rules/` (loaded each session, two by path).
 
 ## Priority order
 
@@ -65,7 +65,7 @@ End the reply with what you skipped or did not check, and any risk. A shortcut w
 ## Learning from mistakes
 
 - **When corrected, prefer a tool to a rule.** A hook, repo check or lint rule decides every time; a rule is only weighed. Add or update a rule only for what no tool can decide, and say when it applies and why; update an existing rule rather than duplicate it. On each model change and in `/retro`, delete the rules a hook or the harness now covers, and the rules no session needed. Never turn one project's convention into a global rule or hook; it belongs in that project's config.
-- **The instruction files have a budget.** `CLAUDE.md` + `rules/` stay under 92k chars (`tests/instruction-budget.test.sh`, run in CI): every character loads into every session, and a project's own CLAUDE.md shares Claude Code's 120k instruction-size limit. A new or longer rule makes room by tightening existing text — never by moving rules into skills, which only apply when invoked.
+- **The instruction files have a budget.** `CLAUDE.md` + unscoped `rules/` stay under 92k chars (`tests/instruction-budget.test.sh`, run in CI): all of it loads every session, and a project's own CLAUDE.md shares Claude Code's 120k instruction-size limit. A new or longer rule makes room by tightening existing text — never by moving rules into skills, which only apply when invoked.
 - After a session that went sideways or required corrections, run `/retro`: it grades the trajectory and encodes the fixes (hook > rule > skill > memory) instead of leaving good intentions.
 - **A memory is only as findable as its index line.** The index loads into context; the file goes unread until that line makes it look relevant. So the line must name every distinct failure class the file covers, not just the headline one: when a file grows a second lesson, update its index entry, or that lesson is invisible at recall and gets re-derived at full cost. Symptom: several rounds rediscovering something already written down.
 - **A recurring activity gets one memory file, not one per run.** A dated file per weekly triage or repeated sweep adds an index line every run, charged to every future session's context whether or not it is used. Keep one file per activity with dated sections, and one index line naming the classes that recur. The file may grow; only the index line costs.

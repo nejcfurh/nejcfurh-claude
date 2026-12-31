@@ -56,8 +56,7 @@ fi
 # recomputed — Claude Code derives it input-only (input + cache reads + cache
 # writes, excluding the response's output tokens), and matching that keeps this
 # segment from drifting away from what /context and the footer report. Colour
-# breaks at context-nudge.sh's 50/75/90 tiers so the two never disagree on
-# screen. used_percentage is null early in a session and again after /compact,
+# breaks at 50 and 90, the first and last of context-nudge.sh's tiers. used_percentage is null early in a session and again after /compact,
 # so a missing or non-numeric value drops the segment rather than rendering 0%
 # — unmeasured is not empty, and the same guard keeps a malformed payload out of
 # the integer comparison below.

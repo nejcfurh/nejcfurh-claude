@@ -76,7 +76,7 @@ shows "renders without a window size in the payload" '{"used_percentage":30}' '3
 shows "window size is ignored, not rendered" '{"used_percentage":42,"context_window_size":200000}' '42% of context used'
 omits_substring "no window size leaks into the segment" '{"used_percentage":42,"context_window_size":200000}' '200k'
 
-# --- colour tracks context-nudge.sh's own 50/75/90 tiers ---------------------
+# --- colour breaks at 50 and 90, two of context-nudge.sh's tiers -------------
 shows "dim below 50" '{"used_percentage":49,"context_window_size":1000000}' "${DIM}49%"
 shows "yellow from 50" '{"used_percentage":50,"context_window_size":1000000}' "${YELLOW}50%"
 shows "still yellow at 89" '{"used_percentage":89,"context_window_size":1000000}' "${YELLOW}89%"

@@ -8,7 +8,7 @@
 set -u
 
 # This repo exports CONTEXT_WINDOW_TOKENS in its own session env (so the nudge
-# hook honors the 1M window). That value would leak into the cases below that
+# hook honors the auto-compact window). That value would leak into the cases below that
 # rely on the hook's built-in defaults; clear both inherited vars so each case
 # sees either the default or its own inline override.
 unset CONTEXT_WINDOW_TOKENS CONTEXT_NUDGE_PERCENT
@@ -94,6 +94,16 @@ side="$work/side.jsonl"
 } > "$side"
 out=$(payload sess-side "$side" | CONTEXT_NUDGE_STATE_DIR="$state" bash "$SUT" 2>/dev/null)
 check "sidechain usage ignored" "60%" "$out"
+
+# The shipped settings: a session just short of the auto-compact window must
+# reach the last tier, or compaction runs before the nudge does.
+settings="$SCRIPT_DIR/../settings.json"
+compact=$(jq -r '.modelSettings["claude-opus-5-6"].autoCompactWindow' "$settings")
+near="$work/near-compact.jsonl"
+usage_line 0 $((compact * 92 / 100)) 0 > "$near"
+out=$(payload sess-near "$near" | CONTEXT_NUDGE_STATE_DIR="$state" \
+  CONTEXT_WINDOW_TOKENS="$(jq -r '.env.CONTEXT_WINDOW_TOKENS' "$settings")" bash "$SUT" 2>/dev/null)
+check "shipped window: last tier fires before auto-compact" "Hand off NOW" "$out"
 
 # Window override: 120k of 1M is 12% — silent.
 out=$(payload sess-window "$high" | CONTEXT_NUDGE_STATE_DIR="$state" CONTEXT_WINDOW_TOKENS=1000000 bash "$SUT" 2>/dev/null)
