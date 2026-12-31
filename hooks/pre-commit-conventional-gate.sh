@@ -19,14 +19,15 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)
 git_cmd_scan commit "$cmd"
 [ "$GIT_CMD_N" -gt 0 ] || exit 0
 
-# Skip commit variants that reuse or intentionally omit a message.
-case "$cmd" in
-  *--amend*|*--fixup*|*--squash*|*--allow-empty-message*) exit 0 ;;
-esac
+# Skip commit variants that reuse or intentionally omit a message. Read from the
+# invocation's own arguments, so the flags cannot be matched inside the message
+# text, a heredoc or another command.
+if printf '%s\n' "${GIT_CMD_ARGS[0]}" \
+  | grep -Eq '^--(amend|allow-empty-message|(fixup|squash)(=.*)?)$'; then
+  exit 0
+fi
 # -c/-C reuse an existing message only AFTER the commit subcommand — before it,
-# -C is `git -C <path>` (directory selection) and must not skip the gate. Read
-# from the invocation's own arguments, so the flags cannot be matched inside the
-# message text.
+# -C is `git -C <path>` (directory selection) and must not skip the gate.
 if git_commit_reuses_message "${GIT_CMD_ARGS[0]}"; then
   exit 0
 fi
