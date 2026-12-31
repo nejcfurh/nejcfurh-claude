@@ -46,6 +46,15 @@ bash "$SUT" "tool" "  " "e" "h" "f" 2>/dev/null
 check "blank field exits 2" "2" "$?"
 check "rejected reports write nothing" "$n" "$(wc -l <"$hist" | tr -d ' ')"
 
+# A denied write must say so and name the way out, never report a logged line.
+: >"$(dirname "$hist")/a-file"
+for blocked in "$(dirname "$hist")" "$(dirname "$hist")/a-file/papercuts.tsv"; do
+  out=$(PAPERCUT_HISTORY_FILE="$blocked" bash "$SUT" "tool" "t" "e" "h" "f" 2>"$PWD/err")
+  check "unwritable history exits 1" "1" "$?"
+  check "unwritable history does not claim to have logged" "" "$out"
+  check "unwritable history says to turn the sandbox off" "1" "$(grep -c 'not logged, cannot write .* with the sandbox off' "$PWD/err")"
+done
+
 echo ""
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
