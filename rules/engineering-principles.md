@@ -171,7 +171,7 @@ Applies whenever a number **or a verdict** decides whether a change is good: per
 - **A value your own harness wrote is not an observation.** Probes, fixtures and repro scripts mutate what they inspect (seed a field, clear a key, stub a getter). Name who last wrote a value before it becomes a finding; re-derive from an untouched path.
 - **The user's direct observation outranks the metric.** If they say it got worse while the number says better, the number is wrong until proven otherwise; find what it fails to capture.
 - **Two numbers are only comparable if they were computed the same way.** Confirm a shared denominator, population and time window (a raw count is not a per-user rate; a week is not 90 days; unfiltered is not test-accounts-excluded). If you cannot reconcile them, report the new number with its definition and say the comparison is unavailable.
-- **Change one variable per measurement.** Two changes measured together give a delta you cannot attribute.
+- **Change one variable per measurement.** Two changes measured together give a delta you cannot attribute. Interleave timed runs (A, B, B, A) after a discarded warm-up run, so steady drift hits both versions alike.
 - **A commit justified by a measurement contains only what was measured.**
 - **A number written into a durable artifact is held to a higher bar than one said in passing.** Tickets, PR bodies and dashboards are quoted without their caveats: decompose it first, or write the range and the method.
 - **A measurement that says "worse" is a result, not a setback.** Revert it there and then; do not hope a later change compensates.
