@@ -84,6 +84,18 @@ mkdir -p "$CLAUDE_PROJECTS_DIR/-Users-x-Projects-cwd-vantaco"
 check "a generic segment like cwd is not a project term" "" "$(leak_scan "test: read the real cwd of the process")"
 check "a project with a cwd segment still blocks on its distinctive one" " project-name" "$(leak_scan "the vantaco repo")"
 
+mkdir -p "$CLAUDE_PROJECTS_DIR/-Users-x-Projects-local-video-brightco"
+check "the generic segments local and video are not project terms" "" "$(leak_scan "record the videos with a local video tool")"
+check "a project with those segments still blocks on its distinctive one" " project-name" "$(leak_scan "the brightco repo")"
+
+# A session that ran in a scratch or system temp folder leaves a project folder too.
+mkdir -p "$CLAUDE_PROJECTS_DIR/-private-tmp-claude-501-s-1220-scratchpad-gauge-fx" \
+  "$CLAUDE_PROJECTS_DIR/-tmp-claude-1000-sprocket" \
+  "$CLAUDE_PROJECTS_DIR/-private-var-folders-6s-j8771-T-lantern-5eeA3u" \
+  "$CLAUDE_PROJECTS_DIR/-private-tmp-harborco"
+check "scratch and temp folder segments are not project terms" "" "$(leak_scan "gauge the sprocket and the lantern folders in the scratchpad")"
+check "a clone directly under /tmp is still a project" " project-name" "$(leak_scan "the harborco repo")"
+
 # A Claude worktree folder is the parent project plus `--claude-worktrees-<branch>-<hex>`.
 # Its branch words are task vocabulary; only the parent is a project. The parent has no
 # folder of its own here, so the last case proves the mapping keeps it.
