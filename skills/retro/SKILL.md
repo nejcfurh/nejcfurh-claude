@@ -25,12 +25,13 @@ For each misstep, classify it:
 
 For each finding, propose the *cheapest durable fix*, preferring mechanical over attentional:
 
-1. **Hook** — if it's pattern-checkable at tool-call time, it becomes a gate, not advice.
-2. **Rule edit** — if it's a judgment call, add or sharpen a line in `rules/` or CLAUDE.md; update the existing rule rather than adding a duplicate.
-3. **Skill edit** — if a workflow step was skipped or misordered, fix the skill that owns that workflow.
-4. **Memory** — if it's a fact about this user/project rather than a rule, save it to memory.
-5. **No fix** — genuinely one-off; say so and don't add config noise. A rule nobody needed twice is bloat.
-6. **Retire or merge** — if the misstep came from a rule that is stale, contradicted elsewhere, or now enforced by a hook, delete it or fold it into the rule it duplicates. Removing a rule is a fix, not a loss.
+1. **Repo change**: a mistake tied to one codebase is fixed there, at the highest level that works: remove the second way, make the types reject it, lint it with a message that names the fix, then test. Prove the check fails on the past mistake, and add it before deleting old copies. Propose it; write only with that repo's sign-off.
+2. **Hook** — if it's pattern-checkable at tool-call time, it becomes a gate, not advice.
+3. **Rule edit** — if it's a judgment call, add or sharpen a line in `rules/` or CLAUDE.md; update the existing rule rather than adding a duplicate.
+4. **Skill edit** — if a workflow step was skipped or misordered, fix the skill that owns that workflow.
+5. **Memory** — if it's a fact about this user/project rather than a rule, save it to memory.
+6. **No fix** — genuinely one-off; say so and don't add config noise. A rule nobody needed twice is bloat.
+7. **Retire or merge** — if the misstep came from a rule that is stale, contradicted elsewhere, or now enforced by a hook, delete it or fold it into the rule it duplicates. Removing a rule is a fix, not a loss.
 
 **Every rule edit pays for itself.** `CLAUDE.md` and the always-loaded `rules/` files share a 92k-character budget, and every character loads into every session. Before proposing a rule edit, run `bash tests/instruction-budget.test.sh` in the config repo and put the headroom in the table. A fix that adds text names the text it tightens or retires in the same change; "the budget has room" is not a reason to grow it.
 
@@ -115,3 +116,5 @@ Two more histories, both never pruned. `~/.claude/state/skill-use-history.tsv` h
    - **A `model:<id>` component** is a capability report: a task that failed its check on that model. When the current model id differs from the logged one, list those reports as re-run candidates, each with its task and check. Re-running costs a session each: ask the user which to re-run, and never batch them unasked. Report each re-run as the check's result, not as "it can now do X".
    - **A rising revert rate** means scope grew faster than the checks behind it. For each revert, name the check (test, gate, verification step) that would have caught the change, and add it through §3 and §4 before more scope. Under about five reverts a window, read the reverted commits, not the rate: that count is noise.
 4. **Report** three tables — skill | model | user | reading; component | papercuts | summary | fix; and window | commits | reverts | reading.
+
+Also list scheduled tasks and flag any that overlap, are finished, or nobody reads; flag memory index entries for finished work. Report, never disable or delete unasked.
