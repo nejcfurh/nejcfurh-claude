@@ -126,6 +126,49 @@ count "subshell push detected"            push   1 '(git push origin main)'
 count "nested groups detected"            push   1 '( { git push origin main; } )'
 count "grouping chars in quotes are data" commit 0 'echo "(git commit -m x)"'
 
+# --- a command that a quoted span runs ------------------------------------------
+count "double-quoted substitution"        push   1 'x="$(git push origin main)"'
+count "substitution beside other text"    push   1 'echo "out: $(git push origin main) done"'
+count "backticks in double quotes"        push   1 'echo "`git push origin main`"'
+count "bare backticks"                    push   1 'x=`git push origin main`'
+count "script of bash -c"                 push   1 "git status && bash -c 'git push origin main'"
+count "nested double-quoted substitution" push   1 'x="$(echo "$(git push origin main)")"'
+count "beside a push of its own"          push   2 'x="$(git push origin a)" && git push origin b'
+count "in an unquoted heredoc in a substitution" push 1 'git commit -m "$(cat <<EOF
+feat: x $(git push origin main)
+EOF
+)"'
+count "escaped substitution is data"      push   0 'echo "\$(git push origin main)"'
+count "single-quoted substitution is data" push  0 "echo '\$(git push origin main)'"
+count "prose in a substituted heredoc is data" push 0 "git commit -m \"\$(cat <<'EOF'
+docs: don't run (git push origin main
+git push origin main and \$(git push)
+EOF
+)\""
+count "a quoted phrase in that heredoc is data" push 0 "git commit -m \"\$(cat <<'EOF'
+docs: never \"a; git push origin main\" by hand
+EOF
+)\""
+count "that commit is still one commit"   commit 1 "git commit -m \"\$(cat <<'EOF'
+docs: don't run (git push origin main
+EOF
+)\" --no-verify"
+
+git_cmd_scan commit 'git commit -m "docs: $(date) x" --no-verify'
+check "a substitution does not split the arguments" '-m|docs: $(date) x|--no-verify|' \
+  "$(printf '%s\n' "${GIT_CMD_ARGS[0]}" | tr '\n' '|')"
+
+git_cmd_scan push 'cd /tmp/a && x="$(git push origin b)" && git push origin c'
+check "a quoted command inherits the cd" "/tmp/a" "${GIT_CMD_CPATH[0]}"
+
+git_cmd_scan push '(cd /tmp/a && x="$(git push origin b)"); git push origin c'
+check "a quoted command in a group inherits its cd" "/tmp/a" "${GIT_CMD_CPATH[0]}"
+check "which does not leak past the group" "" "${GIT_CMD_CPATH[1]}"
+
+git_cmd_scan push 'x="$(cd /tmp/a && git push origin b)"; git push origin c'
+check "a cd inside a quoted command applies there" "/tmp/a" "${GIT_CMD_CPATH[0]}"
+check "and does not leak out of it" "" "${GIT_CMD_CPATH[1]}"
+
 # --- cd context ----------------------------------------------------------------
 git_cmd_scan commit 'cd /tmp/repo && git commit -m "x"'
 check "leading cd becomes the cpath" "/tmp/repo" "${GIT_CMD_CPATH[0]}"

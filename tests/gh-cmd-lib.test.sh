@@ -210,6 +210,37 @@ check "without blank, a span of several words keeps its quotes" \
   'gh pr comment 5 --body "a b"' \
   "$(gh_cmd_unquote 'gh pr "comment" 5 --body "a b"')"
 
+check "a shift opens no heredoc when a later line reads like its end" \
+  'echo $(( 1 << n ))
+gh pr merge 1
+n' \
+  "$(gh_cmd_unquote 'echo $(( 1 << n ))
+gh pr merge 1
+n' blank)"
+
+check "a delimiter that holds a space ends its heredoc" \
+  'cat  -
+gh pr view 5' \
+  "$(gh_cmd_unquote "cat <<'END OF' -
+gh pr merge 1
+END OF
+gh pr view 5" blank)"
+
+check "inline, a quoted command becomes a group at the end of its command" \
+  'cd /r && x="$(gh pr list)"
+(gh pr list
+)
+; ls' \
+  "$(gh_cmd_unquote 'cd /r && x="$(gh pr list)"; ls' inline)"
+
+check "inline, quotes inside a substitution stay inside the span" \
+  'x="a $(echo \"b c\")"
+(echo "b c"
+)
+' \
+  "$(gh_cmd_unquote 'x="a $(echo "b c")"' inline)
+"
+
 mkdir "${TMPDIR:-/tmp}/noperl.$$" && ln -s "$(command -v tr)" "$(command -v sed)" "$(command -v awk)" "${TMPDIR:-/tmp}/noperl.$$/"
 check "without perl, heredoc bodies and quoted spans still go" \
   "git commit -m  && gh pr merge 1" \
