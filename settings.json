@@ -255,6 +255,16 @@
         ]
       },
       {
+        "matcher": "mcp__(Claude_Browser|claude-in-chrome|Claude_Code_iOS_Simulator)__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "HOOK=\"$HOME/.claude/hooks/pre-browser-traps-pointer.sh\"; [ -x \"$HOOK\" ] && \"$HOOK\" || true",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "mcp__.*__run_in_terminal",
         "hooks": [
           {
