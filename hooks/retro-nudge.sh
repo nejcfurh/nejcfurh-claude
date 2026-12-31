@@ -27,6 +27,6 @@ count=$(wc -l < "$file" | tr -d '[:space:]')
 
 : > "$file.nudged"
 gates=$(sort "$file" | uniq -c | sort -rn | awk '{printf "%s%s x%s", sep, $2, $1; sep=", "}')
-jq -cn --arg msg "Quality gates blocked $count operations this session ($gates). Consider running /retro to encode the fix so it stops recurring." \
+jq -cn --arg msg "Quality gates blocked $count operations this session ($gates). Consider running /retro to encode the fix so it stops recurring. If a block was a false positive, log it with the log-papercut skill." \
   '{systemMessage: $msg}'
 exit 0
